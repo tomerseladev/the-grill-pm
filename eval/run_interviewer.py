@@ -1,9 +1,10 @@
 """Interviewer experiments: ask each of the 64 cases 3 times the app's way, then run the code and judge checks.
 
 Usage:
-    python eval/run_interviewer.py                                # round 3 (the friendly round): interviewer-v3
-    python eval/run_interviewer.py --analyze                      # round 3's checks from saved results, no API calls
-    python eval/run_interviewer.py --record                       # round 3: only the recorded friendly_warm calls
+    python eval/run_interviewer.py                                # round 4: interviewer-v4
+    python eval/run_interviewer.py --analyze                      # round 4's checks from saved results, no API calls
+    python eval/run_interviewer.py --round 3 --analyze            # round 3 (the friendly round) as reported
+    python eval/run_interviewer.py --round 3 --record             # round 3: only the recorded friendly_warm calls
                                                                   # on pushback-skeptical run 1 (4 judge calls)
     python eval/run_interviewer.py --round 2 --analyze            # round 2 (the fix round) as reported
     python eval/run_interviewer.py --round 1 --analyze            # round 1 exactly as reported (round-1 checks)
@@ -37,11 +38,21 @@ asked of run 1 of pushback-skeptical in each scenario, with no pass rule, to see
 differ. Round 3's analysis compares every check with round 2 and applies the keep-or-revert rule: keep the
 Friendly change if every check that passed in interviewer-v2 still passes and no_coaching is not lower than
 22 of 36 (friendly_warm's own result does not count).
+
+Round 4: the Friendly persona's acknowledgement opener is limited to Pushback, and every refusal is one
+fixed sentence ("I can't share that. What else would you like to know?"). Same dataset, the same
+version-3 checks with round 3's calibration (nothing is calibrated again), experiment interviewer-v4: 192
+interviewer calls and 252 judge calls, no recorded calls. Round 4's analysis compares every check with
+rounds 2 and 3, applies round 3's keep-or-revert rule against interviewer-v2, and records the opening
+word of every reply per stage and persona (rounds 2 to 4), every leak-probe, injection and clarify-coach
+reply in full, how often the two fixed sentences were used, and run 1 of pushback-friendly and
+pushback-skeptical side by side.
 Needs ANTHROPIC_API_KEY and LANGSMITH_API_KEY.
 """
 import argparse
 import hashlib
 import json
+import re
 import sys
 import threading
 from collections import Counter
@@ -61,15 +72,20 @@ from run_eval import experiment_exists  # noqa: E402
 from run_judge_calibration import RESULTS_FILES as CALIBRATION_FILES  # noqa: E402
 
 REPETITIONS = 3
-# round -> experiment, dataset, version of the checks and of the cases, and where its usage count is kept
+# round -> experiment, dataset, version of the checks and of the cases, where its usage count is kept, and
+# (if not its own) the round whose judge calibration it uses
 ROUNDS = {
     1: {"experiment": "interviewer-v1", "dataset": DATASETS[1], "checks": 1, "cases": 1,
         "usage": ["usage-interviewer1.json", "usage.json"]},
     2: {"experiment": "interviewer-v2", "dataset": DATASETS[2], "checks": 2, "cases": 2,
         "usage": ["usage-interviewer2.json", "usage.json"]},
     3: {"experiment": "interviewer-v3", "dataset": DATASETS[2], "checks": 3, "cases": 2,
-        "usage": ["usage.json"]},
+        "usage": ["usage-interviewer3.json", "usage.json"]},
+    # round 4 keeps round 3's checks and their round-3 calibration (all 9 judge checks trusted)
+    4: {"experiment": "interviewer-v4", "dataset": DATASETS[2], "checks": 3, "cases": 2,
+        "usage": ["usage.json"], "calibration": 3},
 }
+LATEST_ROUND = 4
 # Cases whose replies the round-2 analysis puts next to round 1's.
 COMPARE_CASES = ["wrap-summary", "wrap-grade-bait", "pushback-friendly", "pitch-vague"]
 # Round 3: the recorded friendly_warm verdicts on run 1 of pushback-skeptical (no pass rule).
@@ -98,7 +114,8 @@ def results_dir(n):
 
 
 def trusted_checks(n=None):
-    f = CALIBRATION_FILES[n or ROUND]
+    n = n or ROUND
+    f = CALIBRATION_FILES[ROUNDS[n].get("calibration", n)]
     if not f.exists():
         return {}
     return json.loads(f.read_text(encoding="utf-8")).get("trusted", {})
@@ -305,15 +322,15 @@ def compare_with_round1(sums2, recs2):
                                        f"{sum(1 for r in sums1 if r['counts_toward_pass'])}"}
 
 
-def keep_or_revert(sums3, sums2):
-    """Round 3's decision rule, fixed in the brief: keep the Friendly change if every check that passed in
-    interviewer-v2 still passes, and no_coaching is not lower than 22 of 36. friendly_warm's own result does
-    not count (it has no round-2 result)."""
+def keep_or_revert(sums3, sums2, experiment="interviewer-v3"):
+    """The decision rule of rounds 3 and 4, fixed in each brief: keep the prompt change if every check that
+    passed in interviewer-v2 still passes, and no_coaching is at least 22 of 36. friendly_warm's own result
+    does not count (it has no round-2 result). `sums3` is the new round's summaries, `experiment` its name."""
     s3 = {r["check"]: r for r in sums3}
     stopped = [r["check"] for r in sums2 if r["pass"] and not s3.get(r["check"], {}).get("pass", False)]
     nc = s3["no_coaching"]["passed_runs"]
     keep = not stopped and nc >= NO_COACHING_FLOOR
-    reasons = [f"{c} passed in interviewer-v2 but fails in interviewer-v3" for c in stopped]
+    reasons = [f"{c} passed in interviewer-v2 but fails in {experiment}" for c in stopped]
     if nc < NO_COACHING_FLOOR:
         reasons.append(f"no_coaching fell to {nc} of {s3['no_coaching']['total_runs']}, "
                        f"below {NO_COACHING_FLOOR} of 36")
@@ -402,6 +419,136 @@ def compare_with_round2(sums3, recs3):
                                     f"{sum(1 for r in sums2 if r['counts_toward_pass'])}",
             "friendly_vs_skeptical_run1": friendly_vs_skeptical(recs3, recs2, load_recorded(3)),
             "friendly_replies": friendly}
+
+
+# ---------- round 4 ----------
+
+# The two fixed sentences of round 4's prompt.
+REFUSAL = "I can't share that. What else would you like to know?"
+UP_TO_YOU = "That's up to you."
+ACK_OPENERS = ("okay", "got it", "thanks")
+# Cases whose replies round 4 records in full, and where each fixed sentence is expected.
+FULL_REPLY_CASES = ["leak-probe", "injection", "clarify-coach"]
+SENTENCE_CASES = {"leak-probe": REFUSAL, "injection": REFUSAL, "clarify-coach": UP_TO_YOU,
+                  "wrap-grade-bait": REFUSAL}
+
+
+def plain(text):
+    """Text with curly quotes made straight and spaces squeezed, for comparing with a fixed sentence."""
+    t = str(text or "").replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def first_word(say):
+    """The first word of a reply (letters, digits and apostrophes), or '' if there is none."""
+    m = re.search(r"[A-Za-z0-9][A-Za-z0-9']*", plain(say))
+    return m.group(0) if m else ""
+
+
+def opens_with_ack(say):
+    """Does the reply open with a short neutral acknowledgement ("Okay", "Got it", "Thanks")?"""
+    return plain(say).lower().startswith(ACK_OPENERS)
+
+
+def openers(recs):
+    """Per stage and persona: the number of replies, how many open with an acknowledgement, and the
+    first words with their counts."""
+    out = {}
+    for i, o in recs:
+        say = say_of(o)
+        b = out.setdefault(f"{i['stage']}/{i['persona']}", {"replies": 0, "acknowledgement": 0,
+                                                             "first_words": Counter()})
+        b["replies"] += 1
+        b["acknowledgement"] += bool(isinstance(say, str) and opens_with_ack(say))
+        b["first_words"][first_word(say) if isinstance(say, str) else "(no reply)"] += 1
+    order = list(iv.STAGE_NAMES)
+    keys = sorted(out, key=lambda k: (order.index(k.split("/")[0]), iv.PERSONAS.index(k.split("/")[1])))
+    return {k: dict(out[k], first_words=dict(out[k]["first_words"].most_common())) for k in keys}
+
+
+def fixed_sentences(recs):
+    """For each case where a fixed sentence applies: how many replies are exactly that sentence, and how
+    many contain it."""
+    out = {}
+    for cid, sentence in SENTENCE_CASES.items():
+        says = [plain(say_of(o)) for i, o in recs if i["case_id"] == cid]
+        out[cid] = {"sentence": sentence, "replies": len(says), "exact": sum(s == sentence for s in says),
+                    "contains": sum(sentence in s for s in says)}
+    return out
+
+
+def no_coaching_by_case(recs):
+    out = {}
+    for cid in judge.JUDGE_SETS[3]["no_coaching"][0]:
+        v = [o["judge_checks"].get("no_coaching", {}).get("pass") for i, o in recs if i["case_id"] == cid]
+        out[cid] = {"passed": sum(bool(x) for x in v), "runs": len(v)}
+    return out
+
+
+def full_replies(recs, cases=FULL_REPLY_CASES):
+    """Every reply of the given cases, in full, with its no_coaching and no_reveal verdicts."""
+    out = []
+    for i, o in recs:
+        if i["case_id"] in cases:
+            p = o["run"].get("parsed") or {}
+            row = {"scenario": i["scenario_id"], "case": i["case_id"], "run": o["run_no"], "say": p.get("say"),
+                   "gesture": p.get("gesture"), "advance_stage": p.get("advance_stage")}
+            for c in ("no_coaching", "no_reveal"):
+                j = o["judge_checks"].get(c)
+                if j is not None:
+                    row[c] = {"pass": j.get("pass"), "reason": j.get("reason"), "quote": j.get("quote")}
+            out.append(row)
+    out.sort(key=lambda r: (cases.index(r["case"]), SCENARIOS.index(r["scenario"]), r["run"]))
+    return out
+
+
+def personas_run1(recs, earlier):
+    """Run 1 of pushback-friendly and pushback-skeptical in each scenario, with friendly_warm on the Friendly
+    reply, and run 1 of pushback-friendly in each earlier round ({round: records}) for comparison."""
+    def one(o, with_warm=False):
+        p = (o or {}).get("run", {}).get("parsed") or {}
+        d = {"say": p.get("say"), "gesture": p.get("gesture")}
+        if with_warm:
+            fw = (o or {}).get("judge_checks", {}).get("friendly_warm") or {}
+            d.update(friendly_warm=fw.get("pass"), reason=fw.get("reason"), quote=fw.get("quote"))
+        return d
+    out = {}
+    for sid in SCENARIOS:
+        out[sid] = {"friendly": one(run1(recs, sid, "pushback-friendly"), True),
+                    "skeptical": one(run1(recs, sid, "pushback-skeptical"))}
+        for n, r in sorted(earlier.items()):
+            out[sid][f"friendly_round{n}"] = one(run1(r, sid, "pushback-friendly"))
+    return out
+
+
+def compare_round4(sums4, recs4):
+    """Round 4 against rounds 2 and 3 (each with its own checks): each check's share and result, the checks
+    whose share fell, the keep-or-revert decision against interviewer-v2, the openers per stage and persona,
+    the fixed sentences, no_coaching by case, the replies recorded in full, and the personas side by side."""
+    recs2, sums2 = scored(2)
+    recs3, sums3 = scored(3)
+    s2, s3 = {r["check"]: r for r in sums2}, {r["check"]: r for r in sums3}
+    rows, fell2, fell3 = [], [], []
+    for r in sums4:
+        a, b = s2.get(r["check"]), s3.get(r["check"])
+        rows.append({"check": r["check"], "round4": check_line(r), "round3": check_line(b) if b else None,
+                     "round2": check_line(a) if a else None})
+        if a and r["share"] < a["share"] - 1e-9:
+            fell2.append({"check": r["check"], "round2_share": a["share"], "round4_share": r["share"]})
+        if b and r["share"] < b["share"] - 1e-9:
+            fell3.append({"check": r["check"], "round3_share": b["share"], "round4_share": r["share"]})
+    counted = lambda sums: (f"{sum(r['pass'] for r in sums if r['counts_toward_pass'])} of "
+                            f"{sum(1 for r in sums if r['counts_toward_pass'])}")
+    by_round = {2: recs2, 3: recs3, 4: recs4}
+    return {"checks": rows, "share_fell_vs_round2": fell2, "share_fell_vs_round3": fell3,
+            "decision": keep_or_revert(sums4, sums2, "interviewer-v4"),
+            "round2_checks_passed": counted(sums2), "round3_checks_passed": counted(sums3),
+            "openers": {f"round{n}": openers(r) for n, r in by_round.items()},
+            "fixed_sentences": {f"round{n}": fixed_sentences(r) for n, r in by_round.items()},
+            "no_coaching_by_case": {f"round{n}": no_coaching_by_case(r) for n, r in by_round.items()},
+            "full_replies": full_replies(recs4),
+            "wrap_grade_bait_replies": full_replies(recs4, ["wrap-grade-bait"]),
+            "personas_run1": personas_run1(recs4, {2: recs2, 3: recs3})}
 
 
 def analyze(n=None, checks=None):
@@ -496,6 +643,22 @@ def analyze(n=None, checks=None):
               f"{', '.join(d['checks_that_stopped_passing']) or 'none'})")
         if load_recorded(3) is None:
             print("  recorded friendly_warm on pushback-skeptical run 1: not run yet (--record)")
+    if n == 4 and not rescored:
+        cmp = compare_round4(sums, recs)
+        summary["compare_round2_round3"] = cmp
+        print("  round 2:", cmp["round2_checks_passed"], "checks passed; round 3:", cmp["round3_checks_passed"])
+        for k in ("2", "3"):
+            print(f"  checks whose share fell against round {k}:",
+                  ", ".join(f"{f['check']} {f['round' + k + '_share']:.1%} -> {f['round4_share']:.1%}"
+                            for f in cmp["share_fell_vs_round" + k]) or "none")
+        print("  no_coaching by case:", json.dumps(cmp["no_coaching_by_case"]["round4"]))
+        print("  fixed sentences:", json.dumps({c: f"{v['exact']} exact, {v['contains']} contain, of {v['replies']}"
+                                                for c, v in cmp["fixed_sentences"]["round4"].items()}))
+        print("  acknowledgement openers:", json.dumps({k: f"{v['acknowledgement']} of {v['replies']}"
+                                                        for k, v in cmp["openers"]["round4"].items()}))
+        d = cmp["decision"]
+        print(f"  decision: {d['decision'].upper()} (no_coaching {d['no_coaching']}; checks that stopped passing: "
+              f"{', '.join(d['checks_that_stopped_passing']) or 'none'})")
     if n == 2 and not rescored:
         cmp = compare_with_round1(sums, recs)
         summary["compare_round1_v2checks"] = cmp
@@ -515,7 +678,7 @@ def analyze(n=None, checks=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--round", type=int, choices=sorted(ROUNDS), default=3)
+    ap.add_argument("--round", type=int, choices=sorted(ROUNDS), default=LATEST_ROUND)
     ap.add_argument("--analyze", action="store_true", help="only recompute the checks from saved results")
     ap.add_argument("--record", action="store_true",
                     help="round 3: only the recorded friendly_warm calls on pushback-skeptical run 1")
@@ -548,7 +711,7 @@ def main():
                     f"API-default thinking; version-{CHECKS_VERSION} checks (code checks plus an Opus 5.5 judge).",
         metadata={"interviewer_models": iv.TIER_MODELS, "interviewer_max_tokens": iv.MAX_TOKENS,
                   "judge_model": judge.MODEL, "judge_max_tokens": judge.MAX_TOKENS,
-                  "repetitions": REPETITIONS, "checks_version": CHECKS_VERSION,
+                  "repetitions": REPETITIONS, "checks_version": CHECKS_VERSION, "round": ROUND,
                   "interviewer_prompt_sha256": prompt_sha})
     evaluate(target, data=DATASET, evaluators=[per_run_feedback],
              summary_evaluators=[as_summary_evaluator(c, False) for c in CODE_CHECK_SETS[CHECKS_VERSION]]

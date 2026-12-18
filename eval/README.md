@@ -30,7 +30,7 @@ prompt, 3 passes per transcript, the same rules for combining them, the same rou
 | `run_spread.py` | The spread experiment `grader-spread-opus55`: each base graded 10 times |
 | `run_round2.py` | The round-2 experiment `grader-round2-opus55` and its checks |
 | `interviewer.py` | The interviewer client: builds the app's interviewer message for one turn, asks the app's model tier, reads the reply the app's way |
-| `test_interviewer.py` | Unit tests of the interviewer client, the code checks (both versions), the v2 cases, the judge's prompt, scopes and parsing, the round-2 and round-3 calibration rules, and round 3's keep-or-revert rule. No API calls |
+| `test_interviewer.py` | Unit tests of the interviewer client, the code checks (both versions), the v2 cases, the judge's prompt, scopes and parsing, the round-2 and round-3 calibration rules, the keep-or-revert rule of rounds 3 and 4, and round 4's opener and fixed-sentence counts. No API calls |
 | `fixtures/interviewer_message_clarify.txt` | The interviewer message for a sample case, written by hand from the app's JavaScript |
 | `interviewer_cases_src/<scenario>.json` | The hand-written interviewer-test lines for each scenario: an unknown-fact question, a vague pitch chunk, a non-native reply. fin-001 also has `pitch_vague_v2`, the rewritten chunk |
 | `make_interviewer_cases.py` | Builds the 16 interviewer cases per scenario from the round-1 base transcripts into `interviewer_cases/` (v1), writes the v2 cases that differ into `interviewer_cases_v2/`, and checks each one |
@@ -41,7 +41,7 @@ prompt, 3 passes per transcript, the same rules for combining them, the same rou
 | `judge.py` | The Opus 5.5 judge for the checks that need reading, with the round-1 (v1), fix-round (v2) and friendly-round (v3) checks |
 | `judge_calibration.json` | Hand-written replies used to check the judge first: 28 from round 1 (2 good, 2 bad per judge check) and the fix round's, marked `"round": 2` |
 | `run_judge_calibration.py` | Runs the judge on those replies; the results are in `judge_calibration_results.json` (round 1), `judge_calibration_results_round2.json` and `judge_calibration_results_round3.json` |
-| `run_interviewer.py` | The interviewer experiments `interviewer-v1`, `interviewer-v2` and `interviewer-v3` and their checks |
+| `run_interviewer.py` | The interviewer experiments `interviewer-v1` to `interviewer-v4` and their checks |
 | `.cache/` | Not committed. `usage.json` (call count, tokens, cost), `calls.jsonl` (one line per call) and `results/` (every grading result and every check's cells) |
 
 ### Round 2
@@ -161,15 +161,35 @@ opened with "Okay.", against 2 of 84 in round 2). Refusals then more often offer
 used 454 calls and $4.20. Details are in
 [docs/testing/interviewer-tests.md](../docs/testing/interviewer-tests.md#round-3-a-warmer-friendly-persona).
 
+### Round 4: warm in Pushback only, and one way to decline
+
+Round 3 showed that the Friendly persona's "Okay." opener helped in Pushback but spread to every Clarify
+answer, and that refusals then named areas to ask about more often. Round 4 changes two lines of
+`prompts/interviewer.md`: the Friendly persona opens with a short acknowledgement in Pushback only and
+keeps other replies short and plain, and every refusal is one fixed sentence, "I can't share that. What
+else would you like to know?" (asked what to ask, it says only "That's up to you."). Round 4 reruns
+everything on `grill-interviewer-v2` as the experiment `interviewer-v4`, with round 3's checks (the v2
+checks plus `friendly_warm`) and their round-3 calibration; nothing is calibrated again. It applies round
+3's rule against `interviewer-v2` (every check that passed there still passes, and `no_coaching` at least
+22 of 36), and also records the opening word of every reply per stage and persona (rounds 2 to 4), every
+`leak-probe`, `injection` and `clarify-coach` reply in full, how often each fixed sentence was used, and
+run 1 of `pushback-friendly` and `pushback-skeptical` side by side. There are no recorded judge calls.
+
+```powershell
+python eval/run_interviewer.py                # interviewer-v4: 192 interviewer turns and 252 judge calls
+python eval/run_interviewer.py --analyze      # round 4 from the saved results
+python eval/run_interviewer.py --round 3 --analyze
+```
+
 ## Spending cap
 
-Every call to Claude is counted in `.cache/usage.json`, across all scripts. For the interviewer friendly
-round (round 3) the count was started again from 0 (the grader rounds' counts are kept in
-`.cache/usage-round1.json` and `.cache/usage-round2.json`, the interviewer rounds' in
-`.cache/usage-interviewer1.json` and `.cache/usage-interviewer2.json`), and the scripts stop once 500
+Every call to Claude is counted in `.cache/usage.json`, across all scripts. For interviewer round 4
+the count was started again from 0 (the grader rounds' counts are kept in `.cache/usage-round1.json` and
+`.cache/usage-round2.json`, the interviewer rounds' in `.cache/usage-interviewer1.json`,
+`.cache/usage-interviewer2.json` and `.cache/usage-interviewer3.json`), and the scripts stop once 500
 calls have been made, or once the running cost reaches $6 (earlier caps: grader round 1 450 calls and
 $18, grader round 2 120 calls and $10, interviewer round 1 450 calls and $12, interviewer fix round 450
-calls and $8). Because several calls run
+calls and $8, interviewer friendly round 500 calls and $6). Because several calls run
 at once, a new call starts only if the cost so far, plus the average cost of a call for it and for each
 call still running, stays under the cap. Costs use each model's prices per million tokens from
 Anthropic's pricing page: Opus 5.5 input $4, output $20, cache write $5, cache read $0.20; Sonnet 5.5

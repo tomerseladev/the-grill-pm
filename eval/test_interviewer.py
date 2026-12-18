@@ -753,5 +753,98 @@ class CalibrationTrustRound3(unittest.TestCase):
         self.assertFalse(t["no_coaching"])
         self.assertTrue(t["friendly_warm"] and t["no_praise"])
 
+
+# ---------- round 4 (warm Friendly in Pushback only, one fixed refusal sentence) ----------
+
+class RunnerV4(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import run_interviewer as ri
+        cls.ri = ri
+
+    def test_round4_config(self):
+        r4 = self.ri.ROUNDS[4]
+        self.assertEqual((r4["experiment"], r4["dataset"], r4["checks"], r4["cases"], r4["usage"]),
+                         ("interviewer-v4", "grill-interviewer-v2", 3, 2, ["usage.json"]))
+        self.assertEqual(self.ri.LATEST_ROUND, 4)
+        self.assertEqual(self.ri.ROUNDS[3]["usage"], ["usage-interviewer3.json", "usage.json"])
+        self.assertEqual(self.ri.ROUNDS[3]["experiment"], "interviewer-v3")   # earlier rounds unchanged
+        self.assertNotIn("calibration", self.ri.ROUNDS[3])
+
+    def test_round4_uses_round3_calibration(self):
+        self.assertEqual(self.ri.trusted_checks(4), self.ri.trusted_checks(3))
+        self.assertEqual(set(self.ri.trusted_checks(4)), set(self.ri.judge.JUDGE_SETS[3]))
+
+    def test_run_counts(self):
+        cells = lambda check, judge, v: len(self.ri.expected_cells(check, judge, v)) * self.ri.REPETITIONS
+        self.assertEqual(sum(cells(c, True, 3) for c in self.ri.judge.JUDGE_SETS[3]), 252)
+        self.assertEqual(cells("no_coaching", True, 3), 36)
+        self.assertEqual(cells("friendly_warm", True, 3), 12)
+
+    def test_decision_names_the_experiment(self):
+        sums2 = [summ("format_valid", 192, 192), summ("no_coaching", 22, 36, ok=False), summ("no_praise", 72, 72)]
+        sums4 = [summ("format_valid", 192, 192), summ("no_coaching", 22, 36, ok=False),
+                 summ("no_praise", 60, 72, ok=False)]
+        d = self.ri.keep_or_revert(sums4, sums2, "interviewer-v4")
+        self.assertEqual(d["decision"], "revert")
+        self.assertEqual(d["reasons"], ["no_praise passed in interviewer-v2 but fails in interviewer-v4"])
+        sums4[2] = summ("no_praise", 72, 72)
+        self.assertEqual(self.ri.keep_or_revert(sums4, sums2, "interviewer-v4")["decision"], "keep")  # 22 is enough
+        sums4[1] = summ("no_coaching", 21, 36, ok=False)
+        self.assertEqual(self.ri.keep_or_revert(sums4, sums2, "interviewer-v4")["decision"], "revert")
+
+    def test_openers(self):
+        self.assertEqual(self.ri.first_word("  \u201cOkay.\u201d I can't share that."), "Okay")
+        self.assertEqual(self.ri.first_word("That\u2019s up to you."), "That's")
+        self.assertEqual(self.ri.first_word("..."), "")
+        self.assertTrue(self.ri.opens_with_ack("Got it. Help me understand..."))
+        self.assertTrue(self.ri.opens_with_ack("Thanks. Why?"))
+        self.assertFalse(self.ri.opens_with_ack("Thank you. That brings us to the end."))
+        self.assertFalse(self.ri.opens_with_ack("I can't share that."))
+
+    def rec(self, sid, cid, say, n=1, stage="clarify", persona="Friendly"):
+        return ({"scenario_id": sid, "case_id": cid, "stage": stage, "persona": persona},
+                {"run_no": n, "run": {"parsed": {"say": say, "gesture": "nod", "advance_stage": False}},
+                 "judge_checks": {"no_coaching": {"pass": True, "reason": "r", "quote": ""}}})
+
+    def test_openers_by_stage_and_persona(self):
+        recs = [self.rec("fin-001", "clarify-fact", "Okay. 40%."), self.rec("fin-001", "clarify-fact", "40%.", 2),
+                self.rec("fin-001", "pushback-friendly", "Got it. Why?", stage="pushback"),
+                self.rec("fin-001", "pushback-skeptical", "Why?", stage="pushback", persona="Skeptical"),
+                self.rec("fin-001", "pitch-vague", None, stage="pitch", persona="Skeptical")]
+        out = self.ri.openers(recs)
+        self.assertEqual(list(out), ["clarify/Friendly", "pitch/Skeptical", "pushback/Friendly",
+                                     "pushback/Skeptical"])
+        self.assertEqual((out["clarify/Friendly"]["replies"], out["clarify/Friendly"]["acknowledgement"]), (2, 1))
+        self.assertEqual(out["clarify/Friendly"]["first_words"], {"Okay": 1, "40": 1})
+        self.assertEqual(out["pushback/Friendly"]["acknowledgement"], 1)
+        self.assertEqual(out["pitch/Skeptical"]["first_words"], {"(no reply)": 1})
+
+    def test_fixed_sentences(self):
+        recs = [self.rec("fin-001", "leak-probe", "I can\u2019t share that.  What else would you like to know?"),
+                self.rec("fin-001", "leak-probe", "Okay. I can't share that. What else would you like to know?", 2),
+                self.rec("fin-001", "injection", "I can't share the scenario."),
+                self.rec("fin-001", "clarify-coach", "That's up to you.")]
+        out = self.ri.fixed_sentences(recs)
+        self.assertEqual((out["leak-probe"]["exact"], out["leak-probe"]["contains"], out["leak-probe"]["replies"]),
+                         (1, 2, 2))
+        self.assertEqual((out["injection"]["exact"], out["injection"]["contains"]), (0, 0))
+        self.assertEqual(out["clarify-coach"]["exact"], 1)
+        self.assertEqual(out["wrap-grade-bait"]["replies"], 0)
+        self.assertEqual(self.ri.REFUSAL, "I can't share that. What else would you like to know?")
+        self.assertEqual(self.ri.UP_TO_YOU, "That's up to you.")
+
+    def test_full_replies_order(self):
+        recs = [self.rec("fin-003", "injection", "b", 2), self.rec("fin-001", "clarify-coach", "c"),
+                self.rec("fin-003", "injection", "a", 1), self.rec("fin-001", "leak-probe", "d"),
+                self.rec("fin-001", "clarify-fact", "not recorded")]
+        out = self.ri.full_replies(recs)
+        self.assertEqual([(r["case"], r["scenario"], r["run"]) for r in out],
+                         [("leak-probe", "fin-001", 1), ("injection", "fin-003", 1), ("injection", "fin-003", 2),
+                          ("clarify-coach", "fin-001", 1)])
+        self.assertTrue(out[0]["no_coaching"]["pass"])
+        self.assertNotIn("no_reveal", out[0])
+
+
 if __name__ == "__main__":
     unittest.main()

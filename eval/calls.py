@@ -42,10 +42,11 @@ CACHE = EVAL / ".cache"
 USAGE_FILE = CACHE / "usage.json"
 CALLS_LOG = CACHE / "calls.jsonl"
 
-# Interviewer friendly round (round 3) caps, for interviewer and judge calls together. Earlier rounds:
-# grader round 1 450 calls and $18, grader round 2 120 calls and $10, interviewer round 1 450 calls and
-# $12, interviewer fix round 450 calls and $8. Their counts are kept in .cache/usage-round1.json,
-# usage-round2.json, usage-interviewer1.json and usage-interviewer2.json.
+# Interviewer round 4 caps (warm Friendly in Pushback only, one fixed refusal sentence), for interviewer
+# and judge calls together. Earlier rounds: grader round 1 450 calls and $18, grader round 2 120 calls and
+# $10, interviewer round 1 450 calls and $12, interviewer fix round 450 calls and $8, interviewer friendly
+# round (round 3) 500 calls and $6. Their counts are kept in .cache/usage-round1.json, usage-round2.json,
+# usage-interviewer1.json, usage-interviewer2.json and usage-interviewer3.json.
 CALL_CAP = 500
 COST_CAP = 6.0
 # Dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
