@@ -401,6 +401,13 @@ The largest Haiku prompt was 5,266 tokens.
 | 425884f | eval: interviewer fix round caps |
 | afe35ed | eval: judge calibration for no_praise and wider no_coaching |
 | 0cd728a | eval: interviewer fix round experiment |
-| (this commit) | docs: interviewer fix round results and report |
+| bf45a72 | docs: interviewer fix round results and report |
 
 Step 3 changed no code, so it has no commit.
+
+## Push confirmation
+
+- `master` was pushed to `origin` on 18 December 2026 (`80dc8a5..bf45a72`). After a fetch, `master` and `origin/master` were both at `bf45a72`.
+- `git ls-files` showed that nothing under `eval/.cache/` is tracked (the folder is in `.gitignore`), and no `.env` or key file is tracked. A `git grep` for Anthropic and LangSmith key patterns found nothing in the tracked files.
+- Before pushing, a scan of every line added since `80dc8a5` found no names, email addresses, local paths or account links.
+- This confirmation was added in a follow-up commit, `docs: interviewer fix round push confirmation`, which was pushed the same way.
