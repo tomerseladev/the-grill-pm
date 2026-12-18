@@ -2,8 +2,10 @@
 
 It copies `grade()` in artifact/template.html: the same single user message,
 3 passes per transcript, and the same rules for combining the passes. Every
-Anthropic call is counted, with its tokens and cost, in eval/.cache/usage.json,
-and the run stops at 450 calls or $18 (see the brief in docs/briefs/).
+Anthropic call is counted, with its tokens and cost, in eval/.cache/usage.json.
+Round 2 starts that count again at 0 (round 1's count is kept in usage-round1.json),
+and the run stops at 120 calls or $10 (see docs/briefs/2026-12-18-brief-grader-tests-round2.md;
+round 1 used 450 calls and $18).
 
 Keys are read only from the environment: ANTHROPIC_API_KEY and LANGSMITH_API_KEY.
 """
@@ -49,8 +51,9 @@ CALLS_LOG = CACHE / "calls.jsonl"
 MODEL = "claude-opus-5-5"
 # A test setting: the app sets no limit of its own. High so thinking does not cut replies off.
 MAX_TOKENS = 16000
-CALL_CAP = 450
-COST_CAP = 18.0
+# Round 2 caps (round 1: 450 calls, $18).
+CALL_CAP = 120
+COST_CAP = 10.0
 # Dollars per million tokens, Opus 5.5.
 PRICES = {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_read": 0.20}
 # Expected cost of a call before any call has finished; after that, the running average.
@@ -106,7 +109,7 @@ def build_message(turns, scenario):
 # ---------- usage and spending cap ----------
 
 class BudgetExceeded(RuntimeError):
-    """The 450-call cap or the $18 cost cap was reached."""
+    """The call cap or the cost cap was reached."""
 
 
 class SpendLimitReached(RuntimeError):
@@ -166,7 +169,7 @@ def _reserve():
         per_call = u["cost_usd"] / done if done > 0 and u["cost_usd"] > 0 else FIRST_CALL_ESTIMATE
         if u["cost_usd"] + (_inflight + 1) * per_call >= COST_CAP:
             _stop(u, f"cost cap: ${u['cost_usd']:.2f} spent; with the calls in flight the next "
-                     f"call would reach ${COST_CAP:.0f}")
+                     f"call would reach ${COST_CAP:.2f}")
             _save_usage(u)
             raise BudgetExceeded(u["stopped"]["reason"])
         u["calls"] += 1
