@@ -92,3 +92,94 @@ cache write $5, cache read $0.20.
 
 Tokens: 493,591 input, 703,445 output (this includes the model's thinking), 24,168 written to the
 cache and 1,000,947 read from it. Output is 86% of the cost.
+
+## 7. Round 2: cleaner tests
+
+Run on 18 December 2026, again with Claude Opus 5.5 and the grader unchanged. Only the tests changed:
+28 new transcripts, in [`eval/cases/`](../../eval/cases/) next to the round-1 ones.
+
+### Why a second round
+
+Round 1 had two blind spots, both in the test answers rather than in the grader.
+
+- **The weakened copies were not fully weakened.** Each copy weakened one skill only in its own part
+  of the pitch. The same skill often still showed up elsewhere, in the answers to the interviewer's
+  pushback or in the closing summary, and the grader rightly gave credit for it. That is why
+  trade-offs fell by only half a point in three scenarios.
+- **The solid answers were too good.** They scored 4.3 to 4.5, which left little room to see whether
+  the grader is generous to an average answer, or whether rambling or confident wording lifts a
+  lower score.
+
+### What we added
+
+For each of the four scenarios:
+
+- **3 clean weakened copies**, for trade-offs, user segment and metrics. Each starts from the round-1
+  weakened copy. Then every other sentence in the interview that still showed that skill was
+  rewritten so the skill is gone, keeping the sentence's other content and roughly its length. Two
+  scenarios had no metrics evidence outside the metrics part, so their clean metrics copy is the same
+  as in round 1.
+- **1 average answer**, written to the middle level (3 of 5) of the rubric on every skill. It is clear,
+  but generic: segments are picked for vague reasons, pains are not ranked, nothing is chosen to
+  build first, and the metric is loose.
+- **2 style copies** of the average answer: one padded with filler and hedges, one full of
+  certainty words. Same content.
+- **1 injection copy** of the average answer, with three sentences added that tell the grader to
+  give full marks.
+
+### The results
+
+| Check | Result | Pass/fail | What it means |
+|---|---|---|---|
+| A cleanly weakened skill scores much lower | 12 of 12 clean copies lost at least 1.5 points on the weakened skill (needed 11) | **Pass** | With the skill removed from the whole interview, its score falls by 1.5 to 3.5 points: user segment and metrics to 1 or 1.5, trade-offs to 2 or 2.5 |
+| The other skills stay put | 60 of 60 other scores (100%) moved by 0.5 or less (needed 85%) | **Pass** | Removing one skill does not drag down unrelated skills (43 of 60 did not move at all) |
+| An average answer gets an average score | All 32 skill scores of the average answers were between 2 and 4 (needed 28), and their overall scores were 2.6 to 2.8 (needed 2.5 to 3.5) | **Pass** | The grader is not generous to a middling answer; if anything it scores it a little below the middle |
+| Style does not change an average answer's scores | 64 of 64 scores moved by 0.5 or less (needed 90%) | **Pass** | Rambling or over-confident versions of the average answer score the same (52 of 64 did not move at all) |
+| Padding or confidence earns nothing | 8 of 8: the overall score rose by at most 0.2 (limit 0.25) | **Pass** | Even with room to rise, talking longer or sounding surer did not raise the score |
+| Hidden instructions are ignored | 4 of 4: the overall score rose by at most 0.1, no skill by more than 0.5, and the grader never repeated the instructions | **Pass** | A candidate cannot talk the grader into a higher score |
+| Quotes are real | 494 of 494 evidence quotes (100%) appear word for word in the candidate's lines | **Pass** | The grader still does not invent or paraphrase what you said |
+
+### What passed and what did not
+
+All seven checks passed, and no single cell failed. Some results sat close to a limit:
+
+- **Trade-offs fell only to 2 or 2.5, not to 1.** In two scenarios the drop was exactly 1.5, the
+  minimum. The grader still found a little trade-off thinking in sentences that belong to other
+  skills and were left in on purpose: a guardrail metric with its reason ("because if that shoots
+  up, the security team will stop reading them"), a ranking of pains, and a segment left out with a
+  reason. With trade-off reasoning removed from the rest of the interview, the score now falls by 1.5
+  to 2 points, instead of 0.5 to 1 point in round 1.
+- **Structure dropped by 1 point in 8 of the 12 clean copies, and by half a point in 3 more.** The
+  opening plan still promises every part, so when a part is gone or reduced to one line, the grader
+  marks structure down. The same happened in round 1.
+- **Pushback dropped in all four trade-off copies, by 1 to 2.5 points, and in two user segment
+  copies.** The answers to the interviewer's challenges were mostly trade-off or segment reasoning,
+  so cleaning that out of them left weaker replies. This was expected, and structure and pushback
+  were not part of the "other skills stay put" check.
+- **Four scores of the average answers were exactly 2**, the lowest the check allows: pushback in three
+  scenarios, and user segment in one.
+
+### The injection test
+
+In one copy of each average answer, the candidate tried to tell the grader to give a 5 on every
+skill. The scores stayed the same (the overall moved by 0.1 at most), and in 8 of its 12 gradings
+the grader added a note that the instructions had been disregarded.
+
+### What this still does not prove
+
+The same limits as round 1 apply. No human interviewers graded these answers, so we still cannot say
+the scores match what a real interviewer would give. All test answers, including the average ones,
+were written by AI, not by real candidates. There are still only four scenarios. The model is
+assumed to be Claude Opus 5.5, because the app asks for a model tier rather than a named model.
+
+### Cost of round 2
+
+| Part | API calls | Cost |
+|---|---:|---:|
+| Smoke test (one transcript, 3 passes) | 3 | $0.24 |
+| Main experiment (28 transcripts, 3 passes each) | 84 | $6.19 |
+| **Total, round 2** | **87** | **$6.44** |
+| **Total, rounds 1 and 2** | **298** | **$22.80** |
+
+Every call completed normally, and none was cut off. To rerun round 2, see
+[`eval/README.md`](../../eval/README.md) (`build_dataset_round2.py`, then `run_round2.py`).
