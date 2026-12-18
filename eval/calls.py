@@ -42,13 +42,20 @@ CACHE = EVAL / ".cache"
 USAGE_FILE = CACHE / "usage.json"
 CALLS_LOG = CACHE / "calls.jsonl"
 
-# Round 2 caps (round 1: 450 calls, $18).
-CALL_CAP = 120
-COST_CAP = 10.0
-# Dollars per million tokens. A model without its own prices is priced at Opus 5.5 prices,
-# an upper bound for the current models.
+# Interviewer round caps, for interviewer and judge calls together (round 1: 450 calls and $18;
+# round 2: 120 calls and $10). Round 2's count is kept in .cache/usage-round2.json.
+CALL_CAP = 450
+COST_CAP = 12.0
+# Dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
+# (read 18 December 2026; cache_write is the 5-minute write price). Haiku 5.5 uses its price for
+# prompts up to 100,000 tokens, which every prompt here is. A model without its own prices is
+# priced at Opus 5.5 prices, an upper bound for the current models.
 OPUS_PRICES = {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_read": 0.20}
-MODEL_PRICES = {"claude-opus-5-5": OPUS_PRICES}
+MODEL_PRICES = {
+    "claude-opus-5-5": OPUS_PRICES,
+    "claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "cache_write": 2.50, "cache_read": 0.10},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01},
+}
 # Expected cost of a call before any call has finished; after that, the running average.
 # A call starts only if the spend so far plus this much for it and for each call still in
 # flight stays under the cost cap, so 4 calls at once do not carry the total past it.
