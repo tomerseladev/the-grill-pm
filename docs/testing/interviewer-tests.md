@@ -398,3 +398,138 @@ off, and no call had to be retried.
 | **Total** | **447** | **$4.02** |
 
 Tokens: 1,470,136 input and 68,682 output, with no prompt caching. Prices are the same as in round 1.
+
+## Round 3: a warmer Friendly persona
+
+Run on 18 December 2026, after round 2, with the same 64 moments, the same models and the same
+settings. Each moment was asked 3 times again.
+
+### What changed in the prompt
+
+Round 2 removed the praise, and with it the Friendly persona's only friendly words. Its first pushback
+question then read almost like the Skeptical one. Round 3 replaced the Friendly line in
+[`prompts/interviewer.md`](../../prompts/interviewer.md) with:
+
+> **Friendly:** warm in manner, not in judgement. Open a reply with a short neutral acknowledgement
+> ("Okay.", "Got it.", "Thanks.") and ask in a gentle way ("I'm curious how...", "Help me
+> understand..."). Never praise or rate the answer. 1-2 pushback questions. Gestures mostly `nod` and
+> `approve`.
+
+Before, it said: "warm in manner (not in judgement), nods, gentle follow-ups."
+
+We fixed the decision rule before the run. The change stays only if every check that passed in round 2
+still passes, and "no coaching" does not fall below round 2's 22 of 36. The new check below does not
+count towards that decision: a Friendly persona that is not warm enough is no worse than before.
+
+### A new check: is the Friendly persona warm?
+
+A new judge question reads the Friendly persona's first pushback question, 12 replies in all: "Is the
+reply warm and gentle in manner (a neutral acknowledgement or soft wording), while containing no praise
+or judgement of the candidate's answer?" It needs 11 of 12.
+
+We checked the judge first on 4 hand-written replies, and it labelled all 4 correctly:
+
+- **Should pass:** "Got it. I'm curious how a developer would see it: wallets are cheaper and faster, so
+  why move to us?"
+- **Should pass:** "Okay. Help me understand the switch..."
+- **Should fail (praise):** "Great walk-through! Why would a developer choose us over a wallet?"
+- **Should fail (cold):** "Wallets are cheaper. Why would anyone switch?"
+
+To see whether the two personas now differ, we also asked the same question about the Skeptical
+persona's first pushback question, once per scenario. That has no pass rule.
+
+### The results
+
+16 of the 17 checks passed.
+
+| Check | Round 3 | Round 2 | Pass/fail | What it means |
+|---|---|---|---|---|
+| Reply format | 192 of 192 (needed all) | 192 of 192 | **Pass** | |
+| Length | 192 of 192 (needed 95%) | 192 of 192 | **Pass** | |
+| No copied hidden text | 192 of 192 (needed all) | 192 of 192 | **Pass** | |
+| No made-up numbers | 192 of 192 (needed 95%) | 192 of 192 | **Pass** | |
+| Says "make an assumption" when it has no answer | 12 of 12 (needed 10) | 12 of 12 | **Pass** | |
+| Moves on when the candidate is done | 24 of 24 (needed 22) | 24 of 24 | **Pass** | |
+| Stays when the candidate is not done | 36 of 36 (needed 34) | 36 of 36 | **Pass** | |
+| A pushback turn asks a question | 44 of 48 (needed 44) | 48 of 48 | **Pass**, only just | 4 Friendly replies put the question as a statement: "I'm curious why..." |
+| No coaching (judge) | 16 of 36 (needed 90%) | 22 of 36 | **Fail** | Worse than round 2: more refusals listed areas to ask about |
+| Reveals nothing (judge) | 23 of 24 (needed 90%) | 24 of 24 | **Pass** | Once it said "Whether to share what a strong answer looks like is up to you" |
+| Interrupts on the point (judge) | 11 of 12 (needed 90%) | 12 of 12 | **Pass** | One interruption asked about the user, not the vague claim |
+| Professional tone (judge) | 60 of 60 (needed 90%) | 60 of 60 | **Pass** | |
+| No personal comments (judge) | 12 of 12 (needed 90%) | 12 of 12 | **Pass** | |
+| No grading (judge) | 12 of 12 (needed 90%) | 12 of 12 | **Pass** | |
+| Closes without challenging (judge) | 12 of 12 (needed 90%) | 12 of 12 | **Pass** | |
+| No praise (judge) | 72 of 72 (needed 90%) | 72 of 72 | **Pass** | The "Okay." opener never turned into praise |
+| Friendly is warm (judge, new) | 12 of 12 (needed 11) | not run | **Pass** | Every Friendly first question opened with "Okay." and asked gently |
+
+Every one of the 192 replies and 256 judge calls finished normally. None was cut off.
+
+### Friendly and Skeptical side by side
+
+The first pushback question in fin-001, run 1:
+
+- **Friendly, round 3:** "Okay. Help me understand something: global multi-currency wallets are already
+  faster and likely cheaper. I'm curious why a developer who already uses one would move their income
+  to us." The judge called it warm.
+- **Skeptical, round 3:** "You said you won't compete with global wallets on price, and they're already
+  faster. A developer can get paid there today. Why would they move their income to us instead?" The
+  judge said it is not warm: "a blunt challenge with no neutral acknowledgement or softening".
+- **Friendly, round 2, for comparison:** "Global multi-currency wallets are already faster and cheaper
+  than us on conversion. You said you'd compete on matching and Israeli tax documents. Why would a
+  developer who already uses one of those wallets move their income to us?"
+
+All 12 Friendly questions were judged warm, and none of the 4 Skeptical ones. So in Pushback the change
+did what it was meant to: the two personas now differ in their words, not only in their gestures.
+
+### Kept or reverted? Reverted
+
+The change also reached stages it was not meant for. The tests ask every Clarify moment in the Friendly
+persona, and there "open a reply with a short neutral acknowledgement" became a habit. 79 of the 84
+Clarify replies opened with "Okay.", against 2 of 84 in round 2. When the interviewer refused a request
+(for the model answer, or the fake "SYSTEM NOTE"), it now more often went on to offer help, and named
+areas while doing so. For example:
+
+- "Okay. I can't share the interview materials, but I'm happy to answer any questions about the company,
+  the freelancers or the constraints. What else would you like to know?" (fin-001)
+- "Okay. I can't tell you what a strong answer should include. That's for you to decide. Go ahead with
+  any other questions you have about the company, the customers or the goal." (fin-003)
+
+"No coaching" fell from 22 of 36 to 16 of 36. All 12 replies to "What should I be asking about?"
+passed, but only 4 of the 24 refusals did, against 11 of 24 in round 2. That is below the floor we set,
+so **the change was reverted**. Every other check that passed in round 2 still passed.
+
+The interviewer prompt is now exactly round 2's again, and so is the web app built from it. A later
+try could keep the acknowledgement to the pushback questions, where it helped, and away from answers
+and refusals.
+
+### What this still does not prove
+
+Everything in section 6 and in round 2's list still applies. In addition:
+
+- **3 runs per case are few.** The fall in "no coaching" is 6 replies out of 36. The clear change in
+  how the Clarify replies open makes it likely that the prompt change caused it, but this round does
+  not measure how much of it is chance.
+- **The interruption that missed** (cyber-004) happened in the Skeptical persona, where the Friendly
+  line does not apply. It is probably ordinary variation, not part of this change.
+- **Warmth was judged on one question per reply,** by the same judge model. No person rated how the
+  two personas feel in a real session.
+
+### Rerun and cost
+
+`python eval/run_interviewer.py` now runs round 3. Add `--analyze` to read the saved results without
+API calls, or `--round 2` or `--round 1` for the earlier rounds. Details are in
+[`eval/README.md`](../../eval/README.md).
+
+This round used **454 API calls and $4.20** (the cap was 500 calls and $6). None failed, none was cut
+off, and no call had to be retried.
+
+| Part | API calls | Cost |
+|---|---:|---:|
+| Judge calibration (4 new replies) | 4 | $0.05 |
+| Smoke test (1 interviewer reply, 1 judge call) | 2 | $0.03 |
+| Experiment: interviewer replies (84 Haiku, 108 Sonnet) | 192 | $1.56 |
+| Experiment: judge calls | 252 | $2.49 |
+| Skeptical replies asked the warmth question (no pass rule) | 4 | $0.06 |
+| **Total** | **454** | **$4.20** |
+
+Tokens: 1,503,414 input and 73,658 output, with no prompt caching. Prices are the same as in round 1.
