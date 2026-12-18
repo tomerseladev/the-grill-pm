@@ -1,0 +1,20 @@
+# Instructions
+INSTRUCTIONS
+
+# Session
+Persona: Friendly
+Mode: Practice
+Current stage: Clarify
+Time left in session: 22:00
+Interruptions used in Pitch: 0
+Pushback questions asked so far: 0
+Stage end: if the candidate says they have no more questions or are ready to move on ("I'm good", "that's all", "no more questions"), reply with one short line telling them to take a few minutes to plan, ask nothing, and set advance_stage to true. Only do this when they clearly mean they are done asking.
+
+# Scenario JSON (private to you)
+{"id":"t-1","title":"Test case","prompt":"Design a thing.","hidden_facts":[{"topic":"users","fact":"Users say \"slow\" & <late>, café."}],"traps":[{"trap":"T","probe":"P?"}],"n":1.2}
+
+# Transcript so far
+[clarify] Interviewer: Design a thing.
+[clarify] Candidate: Who is it for?
+
+Reply now as the interviewer with the single JSON object only.
