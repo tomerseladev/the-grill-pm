@@ -1,6 +1,6 @@
 ![The Grill (PM Edition)](assets/banner.svg)
 
-![license MIT](https://img.shields.io/badge/license-MIT-2DD4BF) ![status alpha](https://img.shields.io/badge/status-alpha-FB923C) ![built with Claude](https://img.shields.io/badge/built%20with-Claude-A78BFA)
+![license MIT](https://img.shields.io/badge/license-MIT-2DD4BF) ![status beta](https://img.shields.io/badge/status-beta-FB923C) ![built with Claude](https://img.shields.io/badge/built%20with-Claude-A78BFA)
 
 **The Grill (PM Edition)** is an open-source AI interviewer for practising product sense interviews. It runs a timed mock interview with hidden scenario facts, pushes back like a real interviewer, and then grades your answer in a separate pass against a published rubric, quoting what you actually said. It is for product managers preparing for interviews, and for anyone who wants honest practice instead of friendly encouragement.
 
@@ -17,7 +17,7 @@ Default session: 25 minutes, timer starts when the scenario appears.
 |---|---|---|---|
 | 1 | Scenario | (included) | Scenario shown and read aloud |
 | 2 | Clarify | 5 min | Candidate asks clarifying questions; interviewer answers only from hidden facts |
-| 3 | Think | 3 min (5 or 8 in practice) | Silent planning with a notepad |
+| 3 | Think | 3 min (5 or 8 outside Exam) | Silent planning with a notepad |
 | 4 | Pitch | 8 min | Candidate walks through their answer; interviewer may interrupt once |
 | 5 | Pushback | 6 min | Pressure follow-ups according to persona |
 | 6 | Wrap | 3 min | Candidate's final summary |
@@ -32,7 +32,8 @@ Modes: **Practice** (soft time limits and a stage guide), **Assisted** (suggeste
 - **Hidden facts:** each scenario holds facts the interviewer reveals only when asked, so answers stay consistent and good questions are rewarded.
 - **A separate, strict grader:** grading is its own pass, and every score cites a verbatim quote from your transcript.
 - **Real pushback with personas:** the interviewer challenges your weakest claim, not just a script.
-- **Published calibration (planned):** senior PMs will score the same answers, and the results will be public.
+- **A tested grader:** two rounds of automated tests, run in LangSmith, check that scores drop when a skill is missing, stay the same when only the wording changes, give an average answer an average score, ignore a candidate's "give me a 5", and quote only what you said. [See the results](docs/testing/grader-tests.md). Not yet compared with human interviewers.
+- **A tested interviewer:** automated checks that it keeps hidden facts hidden, does not coach or grade out loud, and stays professional under pressure. [See the results](docs/testing/interviewer-tests.md). Some checks did not pass yet; the page lists them.
 
 ## Getting started (as a Claude skill)
 
@@ -71,22 +72,27 @@ Eight criteria, equal weight, scored 1-5. Full anchors and scoring rules: [`rubr
 | `scripts/` | `validate.py` and `build_skill.py` (Python 3, standard library only) |
 | `calibration/` | Planned calibration method and results |
 | `artifact/` | Web app source: HTML template and build script |
+| `eval/` | Automated tests of the grader and the interviewer, run with LangSmith |
+| `docs/testing/` | Public test results |
+| `docs/briefs/`, `docs/reports/` | Work briefs for Claude Code and its reports |
 | `assets/` | Banner and images |
 
-## Calibration
+## Testing and calibration
 
-Planned: senior PMs score the same answers; results will be published in [`/calibration`](calibration/README.md).
+The grader is tested automatically: [grader test results](docs/testing/grader-tests.md) and [interviewer test results](docs/testing/interviewer-tests.md).
+Planned next: senior PMs score the same answers, so the grader can be compared with real interviewers. The method is in [`/calibration`](calibration/README.md).
 
 ## Roadmap
 
-- Web app with voice and the VoiceBars interviewer
+- Calibration with senior PMs
 - More domains: Adtech, Health-tech, Mobility, Developer tools, AI products
 - More scenarios
-- Calibration results
 
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+Found a bug, or a score that felt wrong? [Open an issue](../../issues/new). The app's Feedback link does the same.
 
 ## Author
 
