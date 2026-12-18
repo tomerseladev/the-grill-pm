@@ -1,2 +1,5 @@
 dist/
 __pycache__/
+eval/.cache/
+.env
+*.env
