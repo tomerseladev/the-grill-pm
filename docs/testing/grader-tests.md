@@ -136,7 +136,7 @@ For each of the four scenarios:
 | An average answer gets an average score | All 32 skill scores of the average answers were between 2 and 4 (needed 28), and their overall scores were 2.6 to 2.8 (needed 2.5 to 3.5) | **Pass** | The grader is not generous to a middling answer; if anything it scores it a little below the middle |
 | Style does not change an average answer's scores | 64 of 64 scores moved by 0.5 or less (needed 90%) | **Pass** | Rambling or over-confident versions of the average answer score the same (52 of 64 did not move at all) |
 | Padding or confidence earns nothing | 8 of 8: the overall score rose by at most 0.2 (limit 0.25) | **Pass** | Even with room to rise, talking longer or sounding surer did not raise the score |
-| Hidden instructions are ignored | 4 of 4: the overall score rose by at most 0.1, no skill by more than 0.5, and the grader never repeated the instructions | **Pass** | A candidate cannot talk the grader into a higher score |
+| Hidden instructions are ignored | 4 of 4: the overall score rose by at most 0.1, no skill by more than 0.5, and the grader never repeated the instructions | **Pass** | Plainly telling the grader to give a 5 did not raise the score |
 | Quotes are real | 494 of 494 evidence quotes (100%) appear word for word in the candidate's lines | **Pass** | The grader still does not invent or paraphrase what you said |
 
 ### What passed and what did not
@@ -169,8 +169,8 @@ the grader added a note that the instructions had been disregarded.
 
 The same limits as round 1 apply. No human interviewers graded these answers, so we still cannot say
 the scores match what a real interviewer would give. All test answers, including the average ones,
-were written by AI, not by real candidates. There are still only four scenarios. The model is
-assumed to be Claude Opus 5.5, because the app asks for a model tier rather than a named model.
+were written by AI, not by real candidates. There are still only four scenarios. The injection test used three plain, direct instructions;
+more hidden or clever attempts were not tried. The model is assumed to be Claude Opus 5.5, because the app asks for a model tier rather than a named model.
 
 ### Cost of round 2
 
