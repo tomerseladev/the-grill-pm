@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Pocketfern is a mobile-only bank. Many of its newest customers are young adults who just got their first salary. Most of them spend nearly everything each month, and many dip into overdraft before the next payday. The bank wants these customers to build a savings habit, because customers who save stay with the bank much longer. You are the product manager for the savings experience in the app. Design a product or feature that helps these customers start saving and keep going. Ask me any questions you need first, then take me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So before I start, I would like to understand little bit better the goal. Why the bank is caring about this right now? And there is a specific target you are working to?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mainly retention. Customers who save stay twice as long on average. The bank wants to raise the share of young customers who save something every month from 12 percent to 25 percent within a year."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, and who are exactly these young customers? Like, how many there are more or less, and how they are usually getting paid?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "About 150,000 customers are aged 21 to 27 and joined in the last two years. Most earn a monthly salary, and around a quarter have irregular income from shifts or gig work."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Got it. And when you talked with them, what they are saying actually about the saving?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "In interviews, they say they want to save, but whatever is left at the end of the month is close to nothing. Several say they feel bad opening the app near the end of the month."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "This is very helpful. So what the app is giving them for saving today, and people are really using it?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "They can open a savings account and move money into it by hand, but there are no goals, no automatic transfers and no reminders. Only 30 percent of young customers have opened a savings account, and most of those are empty."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay. We have some informations about how their money is moving during the month, like when the balance is high and when they are hitting the overdraft?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Yes. Among young customers, 40 percent go into overdraft at least once a month, usually in the five days before payday. Their balance is highest on the day after payday and falls fast in the first week."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "And last one, I think. There are any constraints I should to know, like the regulation, and what kind of team and timeline we have?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "The bank may not move money out of a customer's account without their clear consent for each rule they set up, and it can't give personal investment advice. Any change to interest rates has to go through the finance team. You'd have a designer, three engineers and a data analyst for one quarter, and the app releases every two weeks."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, so let me say it back: the goal is basically to make more of these young customers to put a little money on the side every month, and to keep it there, so they are staying with Pocketfern for longer."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Okay, so I will go over for who I would build this, what are their main pains, few solution ideas, and then the trade-offs. In the end I will cover how we would measure it. First, for who it is. So from the 150,000 young customers I see kind of two groups: the ones with monthly salary, which is the most of them, and the quarter or so with irregular incomes from shifts or gig works. I would pick the salaried group. They are the bigger group, they have a clear payday we can design around it, and they are the ones who are dipping in overdraft before the payday, so the pain is real. I would leave the irregular earners for later, mainly because they are more hard to design for. Second, the pains. I would rank three. The top one is basically the timing: they are trying to save in the end of the month, when is close to nothing left, but their balance is actually the highest at the day after payday. I put it first because the money is there, only in a different moment. Second is the fear to run short, because 40 percent go in overdraft at least one time a month, usually in the five days before the payday. And third, there is kind of nothing to save for, no goals or reminders, and they even feel bad to open the app near to the end of month. Third, solutions. So I have three ideas. One is save on payday, where the customer is setting up one small automatic transfer, with his consent, that moves the money into savings at the day after the salary lands. Two is a safety buffer, so if the balance is running low before payday, the transfer is pausing or the money comes back. And three is simple goals with progress bar. What I would build first is save on payday with the buffer inside, because it catches the money when it is actually there, and the buffer is taking away the overdraft fear. Goals can wait to a later release, because we have three engineers for one quarter. Fourth, the trade-offs. When we keep the transfer small and opt-in, the savings are growing more slow than if we push harder, but I think this is fine, because the habit is more important than the amount in the start. The other one is that the bank earns from overdraft interest, and if this is working, part of it goes away. I would accept it, because customers who save are staying two times longer, and this is worth more. Last, how we would measure it. The main metric would be the share of salaried young customers who are saving something every month, going from 12 percent to 25 percent. And the guardrail would be the overdraft rate in the same group, which should not go up."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Overdraft interest is real income for us. Why build something that reduces it?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "This is fair, and I will not pretend it is free. If this works, some overdraft interest is going away, and this is real income. But still I think it is the right call. Customers who save are staying twice as long, so we give up some interest now for much longer relationship, and the customer who stays keeps using the card and keeps the money by us. Also, the overdraft is part of the reason they feel bad to open the app near the end of month, and a customer who feels bad about the app is kind of already half out from the door. So I would take this trade."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Your plan ignores a quarter of the group with irregular income. Is that acceptable?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "You are right that it is a real gap, and honestly my reason for leave them out was little bit thin, because a quarter of the group is a lot of peoples. But still I would start with the salaried group, because save on payday is needing a payday, and with one designer and three engineers for one quarter, I prefer to get one version right than two versions half right. What I would do is to build the buffer so it works from the balance, not from the date, so it carries over later. And then the next step would be a version for the shift workers, maybe to save a small part from each payment when it comes in."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So to summarize, I would focus on the young customers with monthly salary and build save on payday with safety buffer, so they save when the money is actually there without to end up in overdraft. Goals would come after, and then a version for the people with irregular incomes."
+    }
+  ]
+}

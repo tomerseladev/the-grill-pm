@@ -1,0 +1,49 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mendrake Security sells a scanner that finds vulnerabilities on its customers' servers and laptops. Customers say the scanner works too well: each scan lists thousands of findings, the IT team cannot fix them all, and the list only grows. Two customers were breached through a flaw the scanner had already reported months earlier. Leadership wants customers to fix the vulnerabilities that matter, not just see them. You are the product manager for the findings dashboard. Design a product or feature to help. Ask your questions first, then walk me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Can you tell me a bit more about the situation?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Sure. A typical customer has about 14,000 open findings, and they fix about 600 a month while about 900 new ones appear."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Okay, so I'll start with who it's for, then their main pains, then a few solutions and which one I'd build first, and then the trade-offs. Then I'll finish with how we'd measure whether it worked. First, who it's for. So I see basically three groups: the security lead who decides what goes to IT, the IT teams who actually patch, and executives who want to see risk going down at renewal. I'd pick the security lead, because it's usually one person doing all the sorting, they're losing days each month in spreadsheets, and they're the one who actually logs in. The IT teams really matter, but they rarely log in, so I'd reach them through what the lead sends them. Executives I'd leave out for now. Second, the pains. I'd rank three. The top one is that they basically can't tell which findings are dangerous: about 4,000 are rated 9 or 10, only around 3 percent are being exploited, and both breaches came through a 7 sitting in the middle of the list. That's first because it's literally what got customers breached. Second is the manual sorting in spreadsheets. Third is the handoff, where requests reach IT as long exports with no order and no owner. Third, solutions. I think there are three options. One is a fix-first view that ranks findings by whether they're actively exploited and whether the device is internet-facing, instead of by severity alone. Two is letting the lead tag which devices are important and who owns them. Three is sending each IT team its own short, ordered list with a due date, instead of one long export. I'd build the fix-first view first, because it goes straight at the breach pattern, it runs on the free public data, and the customer doesn't have to set anything up. Fourth, the trade-offs. Without the customer telling us which devices are important, the ranking is less complete, so a flaw on some test laptop might rank close to one on a key server. I'm okay with that at first, because exploited plus internet-facing already catches the breach pattern, and tagging can come next. The other risk is that something not exploited today becomes exploited next month, so the full list stays one click away and we re-rank it every day. Last, how we'd measure it. The main metric would be the average days to fix actively exploited findings, basically the number leadership wants to bring from about 90 to under 30. As a guardrail, I'd watch for any breach through a finding we'd already reported but ranked low, because that's exactly the failure we're trying to prevent."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Security teams trust the severity score. Why would they accept your ranking instead?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "Yeah, that's fair, they've built their whole process around that score, and honestly our ranking can't know everything, like how important a device is to them. But I'd still change the default sort, because severity alone is basically what buried both breaches: they were rated 7, below thousands of 9s and 10s. So I wouldn't hide the score, I'd show it right next to our rank, with a short reason for why a finding is at the top, like actively exploited and internet-facing. That way they can check our reasoning instead of just trusting it, and they can still sort by severity if they want to."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Some servers can't be patched for months. Does your dashboard just show them as failures forever?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "That's a fair hit, because my first release doesn't really handle those servers, and showing them in red forever would just make the list feel hopeless again. But I wouldn't hide them either, since an old server that's exposed and being exploited is exactly how customers got breached. So I'd add a simple way for the security lead to mark a server as can't patch yet, with a reason and a review date, and point them to what they can do in the meantime, like taking it off the internet or limiting access. It stays visible, just in its own section, not at the top of IT's list every week."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So, to sum up, I'd build a fix-first view for the security lead that ranks findings by whether they're actually being exploited and whether the device is internet-facing, instead of by severity alone. Device tagging and the ordered lists for each IT team would come after that, once the ranking has kind of earned some trust."
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Bluewater Secure sells email security to mid-size companies. Its customers' security teams tell us the same thing: employees receive suspicious emails every week, but very few report them. When a real phishing email slips through, the team often hears about it only after someone has clicked. You are the product manager for the employee-facing side of the product. Design something that gets non-technical employees to report suspicious emails. Ask me any questions you like first, then walk me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So before I am jumping in, what Bluewater is actually trying to get from this? Is it only more reports, or there is a bigger business reason behind of it?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Bluewater wants to raise the share of suspicious emails that get reported, because customers who see more reports renew at a higher rate. The target is to double the reporting rate within a year."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, and who are these employees, basically? Like, how is looking their day, and is there one group more in risk than the other ones?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Most employees work in operations, sales and finance. They use email all day, have no security training beyond a yearly video, and see security as the security team's job. Finance and accounts-payable staff get the most targeted invoice and payment-change emails, and one attack that works on them costs far more than an attack on an average employee."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Got it. And what they have today? Like, there is already some kind of report button, and if yes, how it is going with that?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "A 'Report' button exists in the toolbar. Only 1 in 5 customers enable it, and in those that do, only a small share of employees ever click it. After a click, the employee sees nothing back."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Do we have any datas about how much is actually reported right now? And we know why the people don't report?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "In pilot customers, employees report about 4 percent of the suspicious emails the gateway later confirms as malicious. In interviews, the top reasons for not reporting are 'I wasn't sure it was phishing', 'it never feels like anyone reads it', and 'I didn't want to waste IT's time'."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Which constraints I should be designing around? I'm kind of thinking about where it lives, what it is allowed to see, and anything the legal might not like."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "The product lives inside the customer's email client, so it cannot add more than one extra click. It cannot read email content outside what the gateway already scans. And customers' legal teams don't allow public leaderboards that rank individual employees."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "And last one, I think. Which team and timeline I have, and is there some appetite for the trainings in the customer side?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "One designer and three engineers are available for one quarter, and the first version must work inside the existing email add-in with no new app to install. On training, customer security teams say awareness budgets are being cut, so the solution can't need a big training programme."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So just to play it back, the goal is to make non-technical employees report much more from the suspicious emails they are getting, with the add-in we already have and without to lean on training."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Okay, so here is my plan. I will start with who we build for first, then their main pains, then few solutions and the trade-offs. Then I finish with how we would measure it. First, who it's for. I see three groups: the finance and accounts-payable staff, sales, and operations. To go after everyone would bring us the most reports, but I would pick finance and accounts payable. They are getting the most targeted invoice and payment-change emails, and one attack that works on them is costing far more than one on average employee, so basically a report from them worth a lot more. I would leave sales and operations for later, mostly because they see less of those targeted emails. Second, the pains. For the finance, I would rank your three reasons like this. Number one, nothing is happening after they report. They click, they don't see nothing back, so it never feels like somebody reads it. I put that on the top because it hits every report, and each time it makes the next one a bit less likely. Number two, they are not sure if it's phishing, what kind of makes sense, because a fake invoice is looking a lot like real one. And number three, they don't want to waste the time of IT. Third, solutions. I have three ideas. One, an instant reply after they report, in a plain language, like 'thanks, this was a real attack' or 'this one's safe, carry on'. Two, a 'not sure' choice on same button, so they can flag something without to be certain. Three, a small banner on the payment-change emails that says what to double-check. What I would build first is the instant reply, because it goes straight on the top pain, it fits in the existing add-in with one click, and I think one designer and three engineers can ship it in one quarter. Fourth, the trade-offs. The main one is that I'm choosing feedback over trainings or gamification, so I give up the wider awareness that a training push or a leaderboard maybe would bring. I think it's fine, because the training budgets are cutting and legal will not allow public leaderboards anyway. The other one is that for emails which the gateway didn't classify yet, the reply just say 'we're checking'. It's a weaker experience, but it keeps the extra work out from the security team. Last, how we would measure it. The main metric would be the share of emails which the gateway later confirms like malicious that finance staff reported. It's around 4 percent today, and you said the goal is to double it inside a year. As guardrail, I would watch the share of reports that are turning out harmless, because if that goes up a lot, the security team will stop to read them."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Finance is a small group. Why not build for everyone and get more reports?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "It's fair, and you are right that small group means less reports in total, at least in the beginning. But I would still start from finance. They are the ones who get the targeted invoice and payment-change emails, and an attack that works on them is costing far more, so basically one report from finance worth a lot of reports from other places. And honestly, the instant reply is not really only for finance. It works for anyone who clicks the button, so everyone is getting it from the first day. I would just shape the design and the wording around finance first, and after widen it."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Your instant reply means the security team must classify every report. How does that scale for a team of two?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "It's a fair worry, and you are right that some reports still will need a person to look on them. But I don't think the team must to classify every report. The gateway is already scanning these emails, so for a lot of reports it will have already a verdict, and the reply can go out automatically without that anybody in the security team touches it. Only the ones that gateway didn't classify need a human, and those get first the 'we're checking' reply. And for keeping that pile small for a team of two, I would group the repeat reports of same email, so they judge it only one time."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So, to sum up, I would start with an instant, plain-language reply to every report inside of the existing add-in, designed around the finance and accounts-payable staff, because there an attack is costing the most. The 'not sure' option and the payment-change banner would come after this. And we would know it's working if finance reports much bigger share of the confirmed phishing without a flood of harmless reports."
+    }
+  ]
+}

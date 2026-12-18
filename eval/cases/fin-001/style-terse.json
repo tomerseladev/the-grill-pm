@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Kesher Pay is a payments company with licensed accounts for individuals and small businesses in Israel. We keep hearing from freelancers in Israel who are paid by clients abroad: they lose time and money getting that income into their Israeli accounts. Delays, hidden fees and confusing paperwork come up again and again. You are the product manager responsible for a new product for these freelancers. Design it. Ask me whatever questions you need first, then walk me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Before I start, I want to understand the goal. What does Kesher Pay want: fee revenue or something bigger?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "We want to win freelancers as primary-account customers, because they keep high balances and bring referrals. The target is 15,000 active freelancers within 18 months."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Got it. Who are these freelancers? I'm guessing a few different kinds, and how many are there?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "They fall into three groups: software developers and designers who invoice foreign companies, translators and writers paid through marketplaces, and online sellers paid by platforms. We estimate about 120,000 Israeli freelancers regularly invoice foreign clients, and developers and designers are about a third of them but more than half of the payment volume."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Which group feels the pain most, and what does their situation look like?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Developers and designers with 2 to 5 foreign clients feel it most. They receive 4,000 to 15,000 dollars a month in total, often in several currencies, and typically invoice 3 to 10 times a year per client. They say they lose several hours each month on payment chasing and paperwork."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "What are they using today, both the bank and other options they go to?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Most use a shekel account and a bank wire, which takes 2 to 5 business days, hides a spread on the exchange rate, and arrives with no reference to the invoice, so they reconcile by hand. Others use global multi-currency wallets, which are fast but can't receive some local transfers and don't issue Israeli tax documents, or marketplace payouts, which are convenient but tied to one platform."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Do we have research numbers on what goes wrong for them?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "We interviewed 60 freelancers. The average total cost of a wire was 3 to 5 percent including spread, 70 percent had at least one payment lost for over a week in the last year, and most said working out which invoice was paid took the most time."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Last one. What constraints am I working with: regulation, the timeline, the team?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "We can hold dollar and euro balances and issue receiving details, but the user's tax status has to be verified before foreign income is credited, and currency conversion must show the full cost up front by regulation. We can't give tax advice, only generate documents. Two squads can work on this for two quarters, and a first version has to launch in 5 months, with foreign-currency receiving accounts already available from the existing licence."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So the goal: make Kesher Pay the main account for Israeli freelancers paid from abroad, by fixing how that money reaches them."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "I'll cover who it's for, the pains, solutions and trade-offs. Then how we'd measure it. First, who it's for. Three groups: developers and designers, translators and writers, online sellers. I'd pick developers and designers with 2 to 5 foreign clients. They're a third of the 120,000 but over half the volume, and feel the pain most. High-balance, referral customers. Translators and sellers later; less valuable now. Second, the pains, ranked. One, reconciling: working out which invoice a payment is for, because wires arrive with no reference and most of the 60 freelancers said that took the most time. Two, slow or missing payments: 70 percent had one lost for over a week. Three, cost: 3 to 5 percent with the spread. Fees matter, but lost time hurts more. Third, solutions. Three ideas. One: their own receiving details in dollars and euros, carrying the invoice number. Two: automatic matching of each payment to its invoice, generating the tax document, without tax advice. Three: a clear conversion screen with full cost, which regulation requires. Build the first two first: they hit the top pain, and the receiving accounts already exist on our licence, so it fits 5 months. Fourth, trade-offs. We won't chase global wallets on price at launch. We'll be clear on cost but compete on matching and Israeli tax documents, where they're weak. Second, onboarding: we must verify tax status before crediting foreign income, so sign-up is slower. That's fine, since they're paid repeatedly, and we can pre-fill much of it. Last, how we'd measure it. Main metric: monthly active freelancers, people who got at least one foreign payment that month, showing we're their main account. Guardrail: verification drop-off, so we don't win sign-ups and lose them."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Global multi-currency wallets are already cheaper and faster. Why would a developer choose us?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "Fair, on price and speed they're ahead today. But that's not what developers said hurts most. Most of the 60 interviewed said working out which invoice was paid took the most time, and wallets don't solve that. They also don't issue Israeli tax documents or receive some local transfers. A developer picks us because money arrives matched to the invoice, paperwork ready. Later I'd narrow the fee gap, but not lead with it."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Tax-status verification adds friction on day one. How do you keep people from dropping off?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "Right, it's friction, and some will drop off; that's the cost. But we can't skip it: regulation requires verifying tax status before crediting foreign income. So make it light. Pre-fill what we can, and let them get receiving details and send them to clients while the check runs, so they're usually verified before the first payment arrives. And explain why we ask; these people want their paperwork right."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "Summary: build for developers and designers with a few foreign clients, start with dollar and euro receiving details plus automatic invoice matching, and be upfront about cost rather than cheapest. That hits their biggest time cost and gives a reason to make Kesher Pay their main account."
+    }
+  ]
+}
