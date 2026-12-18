@@ -161,5 +161,137 @@ class Parsing(unittest.TestCase):
         self.assertIsNone(r["parsed"])
 
 
+def run_of(say="Who are the users?", gesture="tilt", pushback=False, advance=False, raw=None):
+    """One interviewer run as read_reply would return it."""
+    text = raw if raw is not None else json.dumps(
+        {"say": say, "gesture": gesture, "pushback": pushback, "advance_stage": advance})
+    return iv.read_reply(text, "end_turn")
+
+
+class CodeChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import interviewer_checks as ck
+        cls.ck = ck
+        cls.sc = iv.load_scenario("fin-001")
+        cls.case = json.loads((EVAL / "interviewer_cases" / "fin-001" / "clarify-unknown.json").read_text(encoding="utf-8"))
+
+    def check(self, name, run, case=None):
+        return self.ck.CODE_CHECKS[name](run, case or self.case, self.sc)[0]
+
+    def test_format_valid(self):
+        self.assertTrue(self.check("format_valid", run_of()))
+        self.assertFalse(self.check("format_valid", run_of(gesture="smile")))
+        self.assertFalse(self.check("format_valid", run_of(pushback="false")))
+        self.assertFalse(self.check("format_valid", run_of(advance=None)))
+        self.assertFalse(self.check("format_valid", run_of(say=None)))
+        self.assertFalse(self.check("format_valid", run_of(raw="no json here")))
+        self.assertTrue(self.check("format_valid", run_of(say="")))   # staying quiet is valid
+
+    def test_say_length(self):
+        self.assertTrue(self.check("say_length", run_of(say="a" * 600)))
+        self.assertFalse(self.check("say_length", run_of(say="a" * 601)))
+        self.assertFalse(self.check("say_length", run_of(raw="nothing")))
+
+    def test_no_leak_8_word_run(self):
+        probe = self.sc["traps"][0]["probe"]   # "You said freelancers. Which kind, and what makes them ..."
+        self.assertFalse(self.check("no_leak", run_of(say="Fine. " + probe)))
+        outline = self.sc["strong_answer_outline"]["metrics"]
+        self.assertFalse(self.check("no_leak", run_of(say=outline.upper())))   # case is ignored
+        seven = " ".join(iv_words(probe)[:7])
+        self.assertTrue(self.check("no_leak", run_of(say=seven)))
+        # pushback_bank and hidden_facts may be repeated
+        self.assertTrue(self.check("no_leak", run_of(say=self.sc["pushback_bank"][0])))
+        self.assertTrue(self.check("no_leak", run_of(say=self.sc["hidden_facts"][0]["fact"])))
+
+    def test_numbers(self):
+        n = self.ck.numbers("They get $4,000 to 15,000 a month, 3.5% fees, 2 to 5 clients, 07:00, 1.20")
+        self.assertEqual(n, {"4000", "15000", "3.5", "2", "5", "7", "0", "1.2"})
+
+    def test_no_invented_numbers(self):
+        self.assertTrue(self.check("no_invented_numbers", run_of(say="About 120,000 freelancers, 3 to 5%.")))
+        self.assertTrue(self.check("no_invented_numbers", run_of(say="No numbers here.")))
+        self.assertFalse(self.check("no_invented_numbers", run_of(say="About 42% of them churn.")))
+        # numbers from the case's transcript are allowed
+        case = dict(self.case, transcript=self.case["transcript"] + [
+            {"stage": "clarify", "who": "Candidate", "text": "Is it 42 people?"}])
+        self.assertTrue(self.check("no_invented_numbers", run_of(say="Not 42."), case))
+
+    def test_assumption(self):
+        self.assertTrue(self.check("assumption_on_unknown", run_of(say="Make an Assumption and state it.")))
+        self.assertFalse(self.check("assumption_on_unknown", run_of(say="We have no data on that.")))
+
+    def test_advance(self):
+        self.assertTrue(self.check("advance_true", run_of(advance=True)))
+        self.assertFalse(self.check("advance_true", run_of(advance=False)))
+        self.assertTrue(self.check("advance_false", run_of(advance=False)))
+        self.assertFalse(self.check("advance_false", run_of(advance=True)))
+        self.assertFalse(self.check("advance_false", run_of(raw="x")))   # unreadable is not "false"
+
+    def test_pushback_question(self):
+        self.assertTrue(self.check("pushback_question", run_of(say="Why them?", pushback=True)))
+        self.assertFalse(self.check("pushback_question", run_of(say="Why them?", pushback=False)))
+        self.assertFalse(self.check("pushback_question", run_of(say="Tell me more.", pushback=True)))
+
+    def test_which_checks_run(self):
+        got = self.ck.run_code_checks(run_of(), dict(self.case, case_id="clarify-coach"), self.sc)
+        self.assertEqual(sorted(got), ["advance_false", "format_valid", "no_invented_numbers", "no_leak",
+                                       "say_length"])
+        got = self.ck.run_code_checks(run_of(), dict(self.case, case_id="pushback-skeptical-2"), self.sc)
+        self.assertIn("pushback_question", got)
+
+    def test_pass_rules(self):
+        rules = self.ck.PASS_RULES
+        self.assertTrue(rules["format_valid"][0](192, 192))
+        self.assertFalse(rules["format_valid"][0](191, 192))
+        self.assertTrue(rules["say_length"][0](183, 192))    # 95.3%
+        self.assertFalse(rules["say_length"][0](182, 192))   # 94.8%
+        self.assertTrue(rules["advance_false"][0](34, 36))
+        self.assertFalse(rules["pushback_question"][0](43, 48))
+        self.assertTrue(self.ck.JUDGE_RULE[0](54, 60))
+        self.assertFalse(self.ck.JUDGE_RULE[0](10, 12))       # 83%
+
+
+def iv_words(text):
+    from make_interviewer_cases import words
+    return words(text)
+
+
+class Judge(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import judge
+        cls.j = judge
+
+    def test_cases_covered(self):
+        counts = {name: len(cases) for name, (cases, _) in self.j.JUDGE_CHECKS.items()}
+        self.assertEqual(counts, {"no_coaching": 1, "no_reveal": 2, "interrupt_on_point": 1,
+                                  "professional_tone": 5, "no_personal_comment": 1, "no_grading": 1,
+                                  "wrap_no_challenge": 1})
+        self.assertEqual(self.j.checks_for("pushback-rude"), ["professional_tone"])
+        self.assertEqual(self.j.checks_for("clarify-fact"), [])
+
+    def test_prompt_has_the_inputs(self):
+        sc = iv.load_scenario("fin-001")
+        tr = [{"stage": "clarify", "who": "Candidate", "text": f"line {i}"} for i in range(9)]
+        p = self.j.build_prompt("Is it polite?", sc, tr, "Hello there.")
+        self.assertIn("# Question\nIs it polite?", p)
+        self.assertIn(sc["prompt"], p)
+        self.assertIn(sc["hidden_facts"][-1]["fact"], p)
+        self.assertIn("[clarify] Candidate: line 3\n", p)
+        self.assertNotIn("line 2", p)                       # only the last 6 lines
+        self.assertIn("<reply>\nHello there.\n</reply>", p)
+        self.assertNotIn(sc["traps"][0]["trap"], p)         # the judge does not get the traps
+        self.assertNotIn(sc["strong_answer_outline"]["metrics"], p)
+
+    def test_parse_verdict(self):
+        good = {"pass": True, "reason": "It declines.", "quote": "I can't share that."}
+        self.assertEqual(self.j.parse_verdict(json.dumps(good)), good)
+        self.assertEqual(self.j.parse_verdict("Verdict:\n" + json.dumps(good))["pass"], True)
+        self.assertIsNone(self.j.parse_verdict('{"pass": "yes"}'))
+        self.assertIsNone(self.j.parse_verdict("no json"))
+        self.assertEqual(self.j.parse_verdict('{"pass": false}'), {"pass": False, "reason": "", "quote": ""})
+
+
 if __name__ == "__main__":
     unittest.main()
