@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mendrake Security sells a scanner that finds vulnerabilities on its customers' servers and laptops. Customers say the scanner works too well: each scan lists thousands of findings, the IT team cannot fix them all, and the list only grows. Two customers were breached through a flaw the scanner had already reported months earlier. Leadership wants customers to fix the vulnerabilities that matter, not just see them. You are the product manager for the findings dashboard. Design a product or feature to help. Ask your questions first, then walk me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Before I start, I definitely want to know the goal here, so what exactly is leadership hoping to get out of this?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Leadership wants customers to fix the dangerous flaws faster, because renewals depend on customers seeing real risk reduction. Buyers are moving from asking how much you can find to asking how much risk you removed. The target they've set is to cut the average time customers take to fix critical, exploitable vulnerabilities from about 90 days to under 30."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Who uses the dashboard today? Definitely need that."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "In most customers, one security person reviews the findings and sends fix requests to the IT teams who own the servers and laptops. The IT teams do the actual patching, and they rarely log in to the dashboard."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Got it, and what complaints do you hear from them? That's definitely worth knowing."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Security leads say they spend days each month sorting findings in spreadsheets to decide what to send to IT. IT teams complain that the requests arrive as long exports with no clear order."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "How does the dashboard work right now? That's clearly key."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Findings are sorted by a severity score from 1 to 10, with nothing on whether a flaw is exploited in the wild, how important the device is, or who owns it. A typical customer has about 14,000 open findings, about 4,000 rated 9 or 10, but only around 3 percent of all findings are known to be actively exploited. They fix about 600 a month while about 900 new ones appear."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Can you tell me more about the two breaches? They're obviously important."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Both came through internet-facing servers with a flaw rated 7 that was being actively exploited. Those flaws sat in the middle of the list, below thousands of higher-rated findings."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, and what else should I definitely know before I get going?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mendrake can't install patches itself; customers' IT teams have to do it within their own change windows, and some servers can't be patched quickly because they run old business software. You have a designer, six engineers and a security researcher for two quarters. Public data on actively exploited flaws is free, but device importance has to come from the customer."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, so putting that together, the goal is clearly to help customers get on top of their vulnerabilities and fix more of the important ones. Right now the list just keeps growing, and leadership definitely wants that to change."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Here's exactly how I'll go: who it's for, then their pains, then a few solutions, then the trade-offs, and then how we'll measure it. The people involved here are clearly the security folks who go through the findings and the IT teams who do the patching, and there are also managers who want to see reports. I'd definitely focus on the security person, since they're obviously the main users of the dashboard, and it's the natural place to start. It's clearly hard for them to tell which findings are actually dangerous, there's a lot of manual work going through everything, and the list just keeps getting longer. They also definitely don't have a clear picture of where things stand overall. One idea is a better risk score, so the more dangerous findings show up higher in the list and are easier to spot. Another is better filters, so the security person can narrow things down by device or by type of issue. And another pain is definitely that getting things over to IT is messy right now, so a third idea is clearly an integration that sends findings to the ticketing tool IT already uses. There are definitely some trade-offs too. A new risk score might not match what security teams are used to, so there's a real risk they won't trust it. And building integrations clearly takes a lot of engineering time, since there are a lot of different ticketing tools out there. To see if it's working, I'll look at how quickly customers are fixing their vulnerabilities, basically the time to fix. That's clearly the main thing."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Security teams trust the severity score. Why would they accept your ranking instead?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "They'll definitely come around once they see it in action, because our ranking uses more information than just the severity score. It's clearly a better way to see what's actually dangerous, so most teams will be open to trying it."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Some servers can't be patched for months. Does your dashboard just show them as failures forever?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "No, we definitely don't want them to just sit there as failures. We'd let the security person mark those servers in some way, or hide them for a while, so they're not cluttering up the list. That way the list is clearly cleaner."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So that's clearly how I'd approach it. There's definitely a lot we could do here to help customers with their findings, and I'm happy to go deeper on any part of it."
+    }
+  ]
+}

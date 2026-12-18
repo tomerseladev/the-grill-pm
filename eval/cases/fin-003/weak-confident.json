@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Pocketfern is a mobile-only bank. Many of its newest customers are young adults who just got their first salary. Most of them spend nearly everything each month, and many dip into overdraft before the next payday. The bank wants these customers to build a savings habit, because customers who save stay with the bank much longer. You are the product manager for the savings experience in the app. Design a product or feature that helps these customers start saving and keep going. Ask me any questions you need first, then take me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Before I start, what exactly is the main goal? That's definitely the first thing."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mainly retention. Customers who save stay twice as long on average. The bank wants to raise the share of young customers who save something every month from 12 percent to 25 percent within a year."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "And who are the users? That's clearly key."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "About 150,000 customers are aged 21 to 27 and joined in the last two years. Most earn a monthly salary, and around a quarter have irregular income from shifts or gig work."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "How do they feel about saving in general? That's certainly important."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "In interviews, they say they want to save, but whatever is left at the end of the month is close to nothing. Several say they feel bad opening the app near the end of the month."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "What's in the app for saving today? That's obviously relevant."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "They can open a savings account and move money into it by hand, but there are no goals, no automatic transfers and no reminders. Only 30 percent of young customers have opened a savings account, and most of those are empty."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Is there data on how they use their money? That's definitely useful."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Yes. Among young customers, 40 percent go into overdraft at least once a month, usually in the five days before payday. Their balance is highest on the day after payday and falls fast in the first week."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "And what else do I definitely need to know before I start?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "The bank may not move money out of a customer's account without their clear consent for each rule they set up, and it can't give personal investment advice. Any change to interest rates has to go through the finance team. You'd have a designer, three engineers and a data analyst for one quarter, and the app releases every two weeks."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So if I've got it, the bank clearly wants these young customers to start saving more. And the idea is that saving will definitely keep them with the bank for longer."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Here's my plan: who this is for, what their pains are, some ideas for solutions, the trade-offs, and then exactly how we'll measure it. There are clearly a couple of groups here. There are the young people who just got their first salary, and there are people with part-time or less regular jobs. I'd go with the ones on their first salary, no question, since they're obviously the main users here. They definitely have a few problems with saving. They spend most of what they earn, so there isn't much left over. Some of them run out of money before payday and end up in overdraft. Saving also takes effort, because you have to remember to move the money yourself. And they're not sure how much they can afford to put away. One idea is an automatic transfer, so a set amount goes into savings every month without them doing anything. Another is round-ups, where card purchases get rounded up and the change goes into savings. A third is reminders in the app. A lot of them clearly just forget the savings account is there, so a nudge will definitely help. There are clearly a couple of trade-offs. If the automatic amount is too big, people will run short and go into overdraft, and if it's too small, it won't feel like it's doing much. Some people will also turn it off the first time money gets tight. To measure it, I'd definitely look at how many of these customers are putting money into savings regularly."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Overdraft interest is real income for us. Why build something that reduces it?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "Yeah, I get that. Helping them save is clearly good for the bank in the long run, since people who save stick around longer, no doubt. And the bank certainly doesn't want customers who feel like they're always in overdraft either."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Your plan ignores a quarter of the group with irregular income. Is that acceptable?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "It's definitely okay for now. You have to start somewhere, and the people on their first salary were without a doubt the clearest place to start. We can look at the people with irregular income later on."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So that's definitely how I'd think about it. There's clearly a lot we can do here to help them save."
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Kesher Pay is a payments company with licensed accounts for individuals and small businesses in Israel. We keep hearing from freelancers in Israel who are paid by clients abroad: they lose time and money getting that income into their Israeli accounts. Delays, hidden fees and confusing paperwork come up again and again. You are the product manager responsible for a new product for these freelancers. Design it. Ask me whatever questions you need first, then walk me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Before I start, I clearly need the main goal: what exactly does Kesher Pay want here?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "We want to win freelancers as primary-account customers, because they keep high balances and bring referrals. The target is 15,000 active freelancers within 18 months."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Got it. Who exactly are the users, who are these freelancers? I definitely need that."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "They fall into three groups: software developers and designers who invoice foreign companies, translators and writers paid through marketplaces, and online sellers paid by platforms. We estimate about 120,000 Israeli freelancers regularly invoice foreign clients, and developers and designers are about a third of them but more than half of the payment volume."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay. How bad is the problem for them? I definitely want to know."
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Developers and designers with 2 to 5 foreign clients feel it most. They receive 4,000 to 15,000 dollars a month in total, often in several currencies, and typically invoice 3 to 10 times a year per client. They say they lose several hours each month on payment chasing and paperwork."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "And I definitely need this: what are they doing today?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Most use a shekel account and a bank wire, which takes 2 to 5 business days, hides a spread on the exchange rate, and arrives with no reference to the invoice, so they reconcile by hand. Others use global multi-currency wallets, which are fast but can't receive some local transfers and don't issue Israeli tax documents, or marketplace payouts, which are convenient but tied to one platform."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "There's certainly research on this, right?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "We interviewed 60 freelancers. The average total cost of a wire was 3 to 5 percent including spread, 70 percent had at least one payment lost for over a week in the last year, and most said working out which invoice was paid took the most time."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Anything else I definitely need to know before I start?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "We can hold dollar and euro balances and issue receiving details, but the user's tax status has to be verified before foreign income is credited, and currency conversion must show the full cost up front by regulation. We can't give tax advice, only generate documents. Two squads can work on this for two quarters, and a first version has to launch in 5 months, with foreign-currency receiving accounts already available from the existing licence."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So the goal is clearly to get more freelancers using Kesher Pay. We want to make it easier for them to get paid from abroad, no question."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Here's exactly how I'll go: who it's for, the main pains, the solutions, the trade-offs, and then how we'd measure it. There are clearly a few groups of freelancers here: developers and designers, writers and translators, and people who sell online. I'm going with the developers and designers. They're obviously the main users for something like this, and they work with clients abroad a lot, so they're definitely a good fit. For them, there are plenty of pains. Payments from abroad are slow, and the fees and the exchange rate definitely aren't clear. Keeping track of who has paid them and for which job is also a lot of admin, and getting the money into their Israeli account is clearly a hassle in general. I have a few clear ideas for what we'd build. One is a foreign currency account at Kesher Pay, so their clients pay them straight into it. Another is a dashboard where they see their payments and invoices in one place. And we'd definitely make the fees clearer when they convert money. And the tax paperwork is obviously a hassle for a lot of them, which I should have said earlier. There are clearly a couple of trade-offs. A longer sign-up process will put some people off. And there are already other apps out there that do some of this, so that's certainly something to keep in mind. To measure it, I'll look at the number of freelancers actively using the account. That's without a doubt the main one."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Global multi-currency wallets are already cheaper and faster. Why would a developer choose us?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "It's because we're a local company, so people will definitely trust us more with their money. And we'd have things like seeing payments and invoices together, which the wallets clearly don't do. So developers obviously have a good reason to pick us."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Tax-status verification adds friction on day one. How do you keep people from dropping off?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "We'd keep the sign-up as simple as possible, with clear steps and help if they get stuck. Most people will definitely get through it if they really want the account, so I'm not worried about it at all."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So yeah, that's exactly how I'd approach it. There's clearly a real opportunity here for Kesher Pay with these freelancers."
+    }
+  ]
+}

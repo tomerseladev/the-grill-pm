@@ -1,0 +1,104 @@
+{
+  "turns": [
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mendrake Security sells a scanner that finds vulnerabilities on its customers' servers and laptops. Customers say the scanner works too well: each scan lists thousands of findings, the IT team cannot fix them all, and the list only grows. Two customers were breached through a flaw the scanner had already reported months earlier. Leadership wants customers to fix the vulnerabilities that matter, not just see them. You are the product manager for the findings dashboard. Design a product or feature to help. Ask your questions first, then walk me through your approach."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "So, before I start, you know, I'd just like to ask, what's the goal here, like what is leadership really kind of hoping to get out of this, basically?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Leadership wants customers to fix the dangerous flaws faster, because renewals depend on customers seeing real risk reduction. Buyers are moving from asking how much you can find to asking how much risk you removed. The target they've set is to cut the average time customers take to fix critical, exploitable vulnerabilities from about 90 days to under 30."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, and I guess, who actually uses the dashboard today, you know?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "In most customers, one security person reviews the findings and sends fix requests to the IT teams who own the servers and laptops. The IT teams do the actual patching, and they rarely log in to the dashboard."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Got it, okay, and what kind of complaints do you hear from them, you know, like generally speaking, I guess?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Security leads say they spend days each month sorting findings in spreadsheets to decide what to send to IT. IT teams complain that the requests arrive as long exports with no clear order."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "And I guess, how does the dashboard kind of work right now, you know?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Findings are sorted by a severity score from 1 to 10, with nothing on whether a flaw is exploited in the wild, how important the device is, or who owns it. A typical customer has about 14,000 open findings, about 4,000 rated 9 or 10, but only around 3 percent of all findings are known to be actively exploited. They fix about 600 a month while about 900 new ones appear."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Can you maybe tell me a bit more about the two breaches, you know, kind of what happened there?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Both came through internet-facing servers with a flaw rated 7 that was being actively exploited. Those flaws sat in the middle of the list, below thousands of higher-rated findings."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, and, I mean, is there maybe anything else at all I should know, you know, before I actually get going here?"
+    },
+    {
+      "stage": "clarify",
+      "who": "Interviewer",
+      "text": "Mendrake can't install patches itself; customers' IT teams have to do it within their own change windows, and some servers can't be patched quickly because they run old business software. You have a designer, six engineers and a security researcher for two quarters. Public data on actively exploited flaws is free, but device importance has to come from the customer."
+    },
+    {
+      "stage": "clarify",
+      "who": "Candidate",
+      "text": "Okay, so, if I kind of put that all together, the goal is basically, you know, to help customers get on top of their vulnerabilities and, I guess, fix more of the important ones. Right now the list just kind of keeps growing and growing, you know, and leadership really wants that to change, I think, at least that's more or less how I understand it."
+    },
+    {
+      "stage": "pitch",
+      "who": "Candidate",
+      "text": "Okay, so, the way I'd like to do this, basically, is I'll go through who it's for, then their pains, you know, then a few solutions, then the trade-offs, and then, at the end, how we'd measure it, more or less. So, the people involved here, I think, are mainly the security folks, you know, the ones who basically go through all the findings, and then the IT teams who actually do the patching, and I guess, maybe, there are also some managers who want to see reports of some kind. I'd probably focus on the security person, I think, since they kind of seem like the main users of the dashboard, you know, more or less, and it just sort of feels like the natural place to start, at least to me, if that makes sense. I mean, it's honestly kind of hard for them to tell which findings are actually dangerous, you know, and there's a lot of manual work going through everything, like, all of it, and the list just keeps getting longer and longer, basically. They also don't really have, I guess, a clear picture of where things stand overall, at least not that I can see. So, one idea, I think, is maybe a better risk score, you know, so the more dangerous findings kind of show up higher in the list and are, I guess, a bit easier to spot, basically. Another one, I guess, is basically better filters, so the security person can sort of, you know, narrow things down, like by device or by type of issue, that kind of thing, more or less. Oh, and, I mean, another pain, actually, is that getting things over to IT is kind of messy right now, honestly, so a third idea, maybe, would be some kind of, like, integration that sends findings to the ticketing tool IT already uses, you know, whatever that happens to be. There are, I think, some trade-offs here too, you know, honestly. A new risk score might not, I guess, really quite match what security teams are used to, so there's kind of a risk that maybe they won't really trust it, you know. And building integrations, I mean, it takes, like, a lot of engineering time, basically, since there are a lot of different ticketing tools out there, you know, all kinds of them. And, you know, to see if it's working, I'd mainly, I think, look at how quickly, more or less, customers are fixing their vulnerabilities, you know, kind of the time to fix, basically. That just sort of feels like the main thing to me, if I'm being honest."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Security teams trust the severity score. Why would they accept your ranking instead?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "Yeah, I mean, honestly, I think they'd probably come around, you know, once they actually see it in action, because our ranking would use, like, more information than just the severity score, basically. It's just, I think, a better way overall to kind of see what's actually dangerous, you know, so I think most teams would probably be pretty open to at least trying it, you know, more or less."
+    },
+    {
+      "stage": "pushback",
+      "who": "Interviewer",
+      "text": "Some servers can't be patched for months. Does your dashboard just show them as failures forever?"
+    },
+    {
+      "stage": "pushback",
+      "who": "Candidate",
+      "text": "No, I mean, honestly, I don't really think we'd want them to just sit there as failures, you know, forever. We could probably, I guess, let the security person mark those servers in some way, sort of, or maybe hide them for a while, so they're not, like, cluttering up the list, basically. That way the list kind of feels a bit cleaner, you know, I think, at least that's the idea, more or less."
+    },
+    {
+      "stage": "wrap",
+      "who": "Candidate",
+      "text": "So yeah, I mean, that's roughly, more or less, how I'd approach it, basically. I think there's, you know, a lot we could probably do here to kind of help customers with their findings, and I'm, honestly, really happy to go deeper on any part of it, you know, if that's helpful."
+    }
+  ]
+}
