@@ -13,7 +13,7 @@ You are Claude Code, working in the `the-grill-pm` repo on branch `master` (not 
 ### Hard rules
 
 - **Artifact and GitHub.** Never publish, edit or open the Claude artifact; the maintainer publishes the app. Never create releases or tags. Never change GitHub settings.
-- **Files you may change.** Only `prompts/interviewer.md` (Step 1, exactly as written there), files under `eval/`, `docs/testing/interviewer-tests.md`, `README.md` (Step 8 only) and the new report. Do not touch `prompts/grader.md`, `rubric/`, `scenarios/`, `artifact/` or `skill/`.
+- **Files you may change.** Only `prompts/interviewer.md` (Step 1, exactly as written there), files under `eval/`, `docs/testing/interviewer-tests.md`, `README.md` (Step 8 only), this brief file (Step 8 only) and the new report. Do not touch `prompts/grader.md`, `rubric/`, `scenarios/`, `artifact/` or `skill/`.
 - **Earlier work.** Do not change or delete the dataset `grill-interviewer-v1`, the experiment `interviewer-v1`, or any grader dataset or experiment.
 - **Keys.** API keys come only from the Windows user environment variables `ANTHROPIC_API_KEY` and `LANGSMITH_API_KEY`. Never print, log, write or commit a key.
 - **Privacy.** Everything committed is public: no names, emails, account details or screenshots. Strip the git author name and email from every new experiment's metadata, using the existing code in `eval/calls.py`.
@@ -178,12 +178,16 @@ Add a section **"Round 2: after fixing the prompt"** to `docs/testing/interviewe
 
 ### README
 
+In the "Testing and calibration" section, change `The grader is tested automatically:` to `The grader and the interviewer are tested automatically:`.
+
 If the README has the interviewer bullet ending "Some checks did not pass yet; the page lists them.":
 
 - remove that sentence if every round-2 check passed;
 - otherwise leave it as it is.
 
 Change nothing else in the README.
+
+Also commit this brief file (`docs/briefs/2026-12-18-brief-interviewer-fix.md`) if `git status` shows it as modified.
 
 ### Report
 

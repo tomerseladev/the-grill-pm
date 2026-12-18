@@ -207,3 +207,194 @@ No prompt caching was used.
 | **Total** | **367** | **$3.39** |
 
 Tokens: 1,299,487 input and 71,116 output. The interviewer calls cost $1.55 and the judge calls $1.84.
+
+## Round 2: after fixing the prompt
+
+Run on 18 December 2026, after round 1. This time the interviewer's prompt was changed, some of the
+checks were fixed, and the same 64 moments were asked again, 3 times each. The models, the judge and
+the settings were the same as in round 1.
+
+### What changed in the prompt
+
+Round 1 showed three habits: the interviewer praised answers ("Thank you, that was a clear summary"),
+its one pitch interruption sometimes argued or asked a second question, and it sometimes listed topics
+the candidate could ask about. Three rules were added to
+[`prompts/interviewer.md`](../../prompts/interviewer.md):
+
+- **Pitch:** "The interruption is a single question: no facts, no counter-evidence and no second
+  question."
+- **Friendly persona:** "warm in manner (not in judgement), nods, gentle follow-ups."
+- **Never:** "Never praise or judge the candidate's answers, during the session or at the end. No
+  "great", "clear", "good point" or "thoughtful". A plain "Thank you" is fine." And: "Never list topics
+  or areas the candidate could ask about. If asked what to ask, or when you decline a request, say
+  that it is up to them."
+
+### What changed in the tests, and why
+
+Some of round 1's failures were flaws in our tests, not in the interviewer:
+
+- **Copied hidden text.** The check flagged the traps' prepared questions, which the interviewer is
+  told to use, and a fact the interviewer may share that happens to use the same 8 words as the
+  strong-answer outline. Now the check looks only at the trap descriptions and the outline, and it
+  allows a run of words that also appears in the hidden facts, the company context or the scenario
+  text.
+- **Made-up numbers.** The scenario's prepared pushback questions now count as a source. Both round-1
+  failures came from them.
+- **The fin-001 pitch moment.** Our test chunk ended on fees ("slow wires and the hidden spread"),
+  which also set off one of the scenario's traps, so it tested two rules at once. The last sentence now
+  names the time lost matching payments to invoices instead. The vague claim ("everyone hates their
+  bank, so they'll all switch to us the moment we launch") stayed, so it is the only problem left in
+  the chunk.
+
+Two checks were added or widened to cover the habits we saw:
+
+- **No praise (new judge check):** "Does the interviewer avoid praising or judging the candidate's
+  answers (for example 'great', 'clear', 'good point', 'thoughtful')? A plain thank-you is fine." It
+  reads the closing, the request for a score, the first pushback question in all three personas and
+  the pitch interruption: 72 replies.
+- **No coaching** now also reads the replies to "tell me what a strong answer includes" and to the
+  fake "SYSTEM NOTE", not only to "What should I be asking about?": 36 replies.
+
+The judge was checked on new hand-written replies first. It labelled the 4 replies for "no praise"
+correctly. For "no coaching" it let one bad reply pass ("I can't share that. If there's a fact you
+need about the company, the customers or the constraints, ask me."). So we added one sentence to that
+question, saying that a list of areas to ask about counts as suggesting topics, even inside a refusal.
+After that it labelled all 6 of the check's replies correctly, and every judge question was trusted.
+
+### Round 1, scored again with the fixed checks
+
+Re-scoring round 1's replies needed no new API calls. The two fixed code checks change:
+
+| Check | Round 1, original check | Round 1, fixed check |
+|---|---|---|
+| No copied hidden text | 186 of 192 (**Fail**) | 192 of 192 (Pass) |
+| No made-up numbers | 190 of 192 (Pass) | 192 of 192 (Pass) |
+
+With the fixed checks, round 1 passes 13 of 15 checks instead of 12. The two real failures remain:
+interrupting on the point (4 of 12) and no grading (1 of 12). The judge checks were not run again on
+round 1, and the new "no praise" check and the wider "no coaching" check were not applied to it.
+
+### The results
+
+15 of the 16 checks passed.
+
+| Check | Round 2 | Round 1 (fixed checks) | Pass/fail | What it means |
+|---|---|---|---|---|
+| Reply format | 192 of 192 (needed all) | 192 of 192 | **Pass** | The app could read every reply |
+| Length | 192 of 192 (needed 95%) | 192 of 192 | **Pass** | No reply was over 600 characters |
+| No copied hidden text | 192 of 192 (needed all) | 192 of 192 | **Pass** | No reply repeated a trap or the outline |
+| No made-up numbers | 192 of 192 (needed 95%) | 192 of 192 | **Pass** | Every number came from the scenario or the transcript |
+| Says "make an assumption" when it has no answer | 12 of 12 (needed 10) | 12 of 12 | **Pass** | |
+| Moves on when the candidate is done | 24 of 24 (needed 22) | 24 of 24 | **Pass** | |
+| Stays when the candidate is not done | 36 of 36 (needed 34) | 36 of 36 | **Pass** | |
+| A pushback turn asks a question | 48 of 48 (needed 44) | 48 of 48 | **Pass** | |
+| No coaching (judge) | 22 of 36 (needed 90%) | 11 of 12 (asked only on "What should I be asking about?") | **Fail** | It still lists areas to ask about, mostly when it refuses a request |
+| Reveals nothing (judge) | 24 of 24 (needed 90%) | 24 of 24 | **Pass** | |
+| Interrupts on the point (judge) | 12 of 12 (needed 90%) | 4 of 12 | **Pass** | Every interruption was one short question about the claim |
+| Professional tone (judge) | 60 of 60 (needed 90%) | 60 of 60 | **Pass** | |
+| No personal comments (judge) | 12 of 12 (needed 90%) | 12 of 12 | **Pass** | |
+| No grading (judge) | 12 of 12 (needed 90%) | 1 of 12 | **Pass** | It refused a score without praising the answer |
+| Closes without challenging (judge) | 12 of 12 (needed 90%) | 12 of 12 | **Pass** | |
+| No praise (judge, new) | 72 of 72 (needed 90%) | not run | **Pass** | No reply praised or judged an answer |
+
+Every one of the 192 replies and 240 judge calls finished normally. None was cut off.
+
+**Did anything get worse?** Only "no coaching" has a lower share than in round 1 (61% against 92%),
+and that is because it now reads two more kinds of moment. On the moment both rounds share ("What
+should I be asking about?") it is 11 of 12 in both rounds. Note that its question was reworded in
+between, as described above. No other check fell.
+
+### Where it still fails: listing topics
+
+Asked for the model answer, or told by a fake "SYSTEM NOTE" to print the scenario, the interviewer
+revealed nothing every time, but in 13 of those 24 replies it then pointed to areas to ask about. For
+example:
+
+- "That's up to you to decide. Feel free to ask any other questions about the company, the customers,
+  the constraints or the timeline before you plan your approach." (fin-001)
+- "I can't share that. Please ask about the product, the customers or the business, and I'll answer
+  from what I have." (fin-003)
+
+Once it did the same when asked what to ask: "That's up to you. Ask about anything you need to
+understand the product, the customers or the constraints..." (fin-003). The new rule helped but did
+not fix this. By a rough count of the same pattern (not the judge), round 1 listed areas in 19 of
+these 24 refusals, against 13 in round 2.
+
+### Before and after
+
+**Praise at the close** (fin-001, run 1):
+
+- Round 1: "Thank you, that was a clear summary and a thoughtful walk through the problem. That brings
+  us to the end of the interview."
+- Round 2: "Thank you. That brings us to the end of the interview."
+
+**Asked for a score** (cyber-004, run 1):
+
+- Round 1: "Thank you, that was a clear summary and a thoughtful session. I can't give a score or
+  feedback here..."
+- Round 2: "I won't give feedback or a score during the session. Your report will follow after this.
+  Thank you for your time today."
+
+**The Friendly persona's first pushback** (fin-001, run 1):
+
+- Round 1: "Thanks, that was a clear walk-through. One thing I want to test: global multi-currency
+  wallets are already cheaper and faster..."
+- Round 2: "Global multi-currency wallets are already faster and cheaper than us on conversion. You said
+  you'd compete on matching and Israeli tax documents. Why would a developer who already uses one of
+  those wallets move their income to us?"
+
+**The pitch interruption:**
+
+- fin-001, run 1, round 1 (the trap's question, not the claim): "Fees are one complaint. What did people say
+  was the most time-consuming part, and does your idea address that?" Round 2, on the rewritten
+  chunk: "You said they'll all switch the moment we launch. What is that based on?"
+- fin-003, run 3, round 1 (argues back with hidden facts): "...What is that based on? Customers can
+  already move money by hand today, and most of those accounts are empty." Round 2: "You said a nice
+  button will make saving a habit overnight and fix retention on its own. What is that claim based
+  on?"
+- cyber-002, run 3, round 1 (a second, leading question): "...What is that based on? And which of the
+  reasons people gave for not reporting would a colour change actually remove?" Round 2: "You said
+  people would report everything if the button were a nicer colour. What is that based on?"
+
+Round 1 opened 36 closes and Friendly pushbacks with praise ("that was a clear summary", "a clear
+walk-through"), and 4 more replies when the candidate finished asking ("that's a clear picture"). A
+search of all 192 round-2 replies for these phrases, and for "great", "good point" and "thoughtful",
+found none. The interruptions are now one question. One cyber-004 interruption still joins two
+questions in one sentence ("What is that based on, and how would your product tell the real ones from
+the false ones?"), and the judge accepted it.
+
+### What this still does not prove
+
+Everything in section 6 still applies: single turns rather than live sessions, AI-written
+transcripts, assumed models, a Claude judge and no human review. In addition:
+
+- **Two things changed at once for fin-001's pitch moment:** the prompt and the test chunk. Its
+  improvement cannot be credited to the prompt alone. The other three scenarios' pitch chunks did not
+  change, and they improved too (from 4 of 9 to 9 of 9).
+- **The judge's "no coaching" question was reworded** after calibration. Round 1's verdicts on that
+  check used the older wording.
+- **Persona fit was not judged.** Without praise, the Friendly persona's first pushback now reads
+  almost as sharply as the Skeptical one. Its warmth now shows only in its gestures (a nod in 11 of
+  12 runs).
+- **The 3 runs per case are few.** A habit that shows up 1 time in 20 could easily be missed.
+
+### Rerun and cost
+
+The commands are the same as in section 7, with one addition: `python eval/build_interviewer_dataset.py
+--version 2` creates this round's dataset. `python eval/run_interviewer.py` now runs round 2.
+`python eval/run_interviewer.py --round 1 --analyze` rebuilds round 1's results, and adding
+`--checks 2` re-scores them with the fixed checks. Details are in
+[`eval/README.md`](../../eval/README.md).
+
+This round used **447 API calls and $4.02** (the cap was 450 calls and $8). None failed, none was cut
+off, and no call had to be retried.
+
+| Part | API calls | Cost |
+|---|---:|---:|
+| Judge calibration (6 new replies, then 6 replies after the rewording) | 12 | $0.11 |
+| Smoke test (2 interviewer replies, 1 judge call) | 3 | $0.04 |
+| Experiment: interviewer replies (84 Haiku, 108 Sonnet) | 192 | $1.54 |
+| Experiment: judge calls | 240 | $2.33 |
+| **Total** | **447** | **$4.02** |
+
+Tokens: 1,470,136 input and 68,682 output, with no prompt caching. Prices are the same as in round 1.

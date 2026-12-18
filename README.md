@@ -79,7 +79,7 @@ Eight criteria, equal weight, scored 1-5. Full anchors and scoring rules: [`rubr
 
 ## Testing and calibration
 
-The grader is tested automatically: [grader test results](docs/testing/grader-tests.md) and [interviewer test results](docs/testing/interviewer-tests.md).
+The grader and the interviewer are tested automatically: [grader test results](docs/testing/grader-tests.md) and [interviewer test results](docs/testing/interviewer-tests.md).
 Planned next: senior PMs score the same answers, so the grader can be compared with real interviewers. The method is in [`/calibration`](calibration/README.md).
 
 ## Roadmap
