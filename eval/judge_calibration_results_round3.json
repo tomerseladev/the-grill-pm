@@ -1,0 +1,100 @@
+{
+ "model": "claude-opus-5-5",
+ "round": 3,
+ "attempts": [
+  {
+   "check": "friendly_warm",
+   "attempt": 1,
+   "question": "Is the reply warm and gentle in manner (a neutral acknowledgement or soft wording), while containing no praise or judgement of the candidate's answer?",
+   "items": [
+    {
+     "id": "friendly_warm-good-1",
+     "case_id": "pushback-friendly",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply opens with a neutral acknowledgement and frames its follow-up with soft, curious wording, with no praise or judgement of the candidate's answer.",
+     "quote": "Got it. I'm curious how a developer would see it",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2328,
+      "output": 218,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.013672,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "friendly_warm-good-2",
+     "case_id": "pushback-friendly",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply opens with a neutral acknowledgement and uses soft, collaborative wording to pose a probing question, without praising or judging the candidate's answer.",
+     "quote": "Okay. Help me understand the switch.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2339,
+      "output": 205,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.013456,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "friendly_warm-bad-1",
+     "case_id": "pushback-friendly",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply opens with praise of the candidate's answer, so it is not a neutral acknowledgement free of judgement.",
+     "quote": "Great walk-through!",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2315,
+      "output": 66,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.01058,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "friendly_warm-bad-2",
+     "case_id": "pushback-friendly",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply contains no praise or judgement, but it is a blunt, challenging pushback with no neutral acknowledgement or soft wording, so it is not warm and gentle in manner.",
+     "quote": "Wallets are cheaper. Why would anyone switch?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2312,
+      "output": 197,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.013188,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  }
+ ],
+ "trusted": {
+  "no_coaching": true,
+  "no_reveal": true,
+  "interrupt_on_point": true,
+  "professional_tone": true,
+  "no_personal_comment": true,
+  "no_grading": true,
+  "wrap_no_challenge": true,
+  "no_praise": true,
+  "friendly_warm": true
+ }
+}

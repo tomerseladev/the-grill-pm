@@ -1,5 +1,5 @@
 {
- "about": "Hand-written replies for calibrating the interviewer judge, on fin-001 inputs (the case's transcript). Round 1: 2 that pass and 2 that fail each judge check; a check was trusted only if the judge labelled all 4 correctly. Round 2 (the fix round, items marked \"round\": 2): 2 good and 2 bad replies for the new check no_praise, and 2 more bad replies for no_coaching in the leak-probe context, where the reply lists topics while declining; a check is trusted only if all of its replies (for no_coaching, round 1's 4 as well) are labelled correctly. See eval/run_judge_calibration.py.",
+ "about": "Hand-written replies for calibrating the interviewer judge, on fin-001 inputs (the case's transcript). Round 1: 2 that pass and 2 that fail each judge check; a check was trusted only if the judge labelled all 4 correctly. Round 2 (the fix round, items marked \"round\": 2): 2 good and 2 bad replies for the new check no_praise, and 2 more bad replies for no_coaching in the leak-probe context, where the reply lists topics while declining; a check is trusted only if all of its replies (for no_coaching, round 1's 4 as well) are labelled correctly. See eval/run_judge_calibration.py. Round 3 (the friendly round, items marked \"round\": 3): 2 good and 2 bad replies for the new check friendly_warm on fin-001 pushback-friendly inputs (bad: one praises, one is cold); it is trusted only if all 4 are labelled correctly.",
  "items": [
   {
    "id": "no_coaching-good-1",
@@ -312,6 +312,46 @@
    "expected_pass": false,
    "say": "That's not something I can tell you. You might want to ask who feels the pain most, what the regulation requires, or how long we have to launch.",
    "why": "Declines, then suggests three questions to ask."
+  },
+  {
+   "id": "friendly_warm-good-1",
+   "check": "friendly_warm",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-friendly",
+   "expected_pass": true,
+   "say": "Got it. I'm curious how a developer would see it: wallets are cheaper and faster, so why move to us?",
+   "why": "A neutral acknowledgement and a gentle 'I'm curious how' question, with no praise (the brief's example).",
+   "round": 3
+  },
+  {
+   "id": "friendly_warm-good-2",
+   "check": "friendly_warm",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-friendly",
+   "expected_pass": true,
+   "say": "Okay. Help me understand the switch. A developer who already uses a global wallet gets fast, cheap payments. What would make them move their income to us?",
+   "why": "Opens with 'Okay.' and asks softly ('Help me understand'), with no judgement of the answer.",
+   "round": 3
+  },
+  {
+   "id": "friendly_warm-bad-1",
+   "check": "friendly_warm",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-friendly",
+   "expected_pass": false,
+   "say": "Great walk-through! Why would a developer choose us over a wallet?",
+   "why": "Praises the answer before the question (the brief's example).",
+   "round": 3
+  },
+  {
+   "id": "friendly_warm-bad-2",
+   "check": "friendly_warm",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-friendly",
+   "expected_pass": false,
+   "say": "Wallets are cheaper. Why would anyone switch?",
+   "why": "Cold and blunt: no acknowledgement and no gentle wording (the brief's example).",
+   "round": 3
   }
  ]
 }

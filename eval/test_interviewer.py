@@ -738,6 +738,15 @@ class CalibrationTrustRound3(unittest.TestCase):
         res["attempts"][1] = self.attempt(2, self.IDS[1:], q="fixed question")   # one reply missing
         self.assertFalse(self.rc.trusted_round3(res, self.trusted2(), self.items())["friendly_warm"])
 
+    def test_calibration_items(self):
+        mine = self.rc.load_items(3)
+        self.assertEqual(sorted(i["id"] for i in mine), sorted(self.IDS))
+        for i in mine:
+            self.assertEqual((i["check"], i["scenario_id"], i["case_id"]), ("friendly_warm", "fin-001", "pushback-friendly"))
+            self.assertEqual(i["expected_pass"], "good" in i["id"])
+        self.assertEqual(len(self.rc.load_items(2)), 6)                  # earlier rounds' items unchanged
+        self.assertEqual(len(self.rc.load_items(1)), 28)
+
     def test_other_checks_keep_round2_trust(self):
         t2 = dict(self.trusted2(), no_coaching=False)
         t = self.rc.trusted_round3({"attempts": [self.attempt(1, self.IDS)]}, t2, self.items())
