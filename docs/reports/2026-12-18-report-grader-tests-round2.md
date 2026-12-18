@@ -441,3 +441,17 @@ These two skills are outside the `clean_spillover` check. The changes are from t
 | `c666dde` | eval: round-2 experiment and checks |
 
 The commit that adds this report and the results page, and the follow-up with the push confirmation, are listed under "Push confirmation" below.
+
+## Push confirmation
+
+| Hash | Message |
+|---|---|
+| `2f6a6bb` | docs: grader tests round 2 results and report |
+| this commit | docs: round 2 report push confirmation |
+
+- **The push.** `git push origin master` pushed `348dea2..2f6a6bb`. After `git fetch`, `master` and `origin/master` were both `2f6a6bb39436d84d6142e45b9077e3cfd1997c21`.
+- **Nothing private is tracked.**
+  - `git ls-files` lists nothing under `eval/.cache/`, no `.env` file, and no usage or call logs.
+  - `git grep` finds no Anthropic or LangSmith key patterns in tracked files.
+  - `eval/.cache/` is ignored by `.gitignore` (line 3).
+- **The commit that adds this section** is pushed the same way. As Step 9 allows, it is a small follow-up commit rather than an amend, so no pushed commit is rewritten.
