@@ -152,6 +152,15 @@ python eval/run_interviewer.py --round 2 --analyze
 `run_interviewer.py` now runs round 3 by default: 192 interviewer turns, 252 judge calls and 4 recorded
 judge calls.
 
+Result of `interviewer-v3`: 16 of 17 checks passed, and `friendly_warm` passed 12 of 12. But `no_coaching`
+fell from 22 to 16 of 36, below the floor of 22. The test cases ask every Clarify question in the Friendly
+persona, and there the new line's "short neutral acknowledgement" spread to almost every reply (79 of 84
+opened with "Okay.", against 2 of 84 in round 2). Refusals then more often offered to answer questions
+"about the company, the customers or the product". So, by the rule, the Friendly change was reverted
+(`prompts: revert Friendly change (retest failed)`). No check that passed in round 2 failed. The round
+used 454 calls and $4.20. Details are in
+[docs/testing/interviewer-tests.md](../docs/testing/interviewer-tests.md#round-3-a-warmer-friendly-persona).
+
 ## Spending cap
 
 Every call to Claude is counted in `.cache/usage.json`, across all scripts. For the interviewer friendly
