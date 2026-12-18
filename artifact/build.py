@@ -19,5 +19,5 @@ data = {
 }
 blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 html = open(tpl, encoding="utf-8").read().replace("/*__DATA__*/", blob)
-open(out, "w", encoding="utf-8").write(html)
+open(out, "w", encoding="utf-8", newline="\n").write(html)
 print(f"wrote {out}: {len(html)//1024} KB, {len(scen)} scenarios")

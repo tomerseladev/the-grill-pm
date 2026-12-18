@@ -221,7 +221,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font:500 13px v
 .foot{display:flex;align-items:center;gap:14px}
 .flink{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;min-height:28px;transition:color .15s}
 .flink:hover{color:var(--ink)}.flink svg,.flink img{width:20px;height:20px;display:block}
-.hint.beta{margin-top:8px;color:var(--mute);font-size:12px;line-height:17px}
+.hint.beta{margin-top:8px;color:var(--mute);font-size:12px;line-height:17px}.hint.beta a{color:inherit;text-decoration:underline;text-underline-offset:2px}.hint.beta a:hover{color:var(--ink)}
 .lead .l1{display:block;color:var(--ink);margin-bottom:6px}.lead .l1 b{font-weight:600}
 .lead .l2{display:block;font-size:.9em;color:var(--mute)}.lead .l2>span{white-space:nowrap}.lead .l2 i{font-style:normal;margin:0 .2em 0 .45em;color:var(--mute);opacity:.6}.hero .lead{max-width:none}
 .flink img{opacity:.85;transition:opacity .15s}.flink:hover img{opacity:1}
@@ -399,7 +399,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font:500 13px v
 <!-- REPORT -->
 <section id="vReport" class="report" hidden>
   <div class="left">
-    <div class="card"><span class="label">Overall</span><div class="overall" id="rOverall"></div><p class="hint" id="rMeta"></p><p class="hint beta">Beta: this scoring has not yet been checked against human graders. Treat it as a strong second opinion, not a verdict.</p></div>
+    <div class="card"><span class="label">Overall</span><div class="overall" id="rOverall"></div><p class="hint" id="rMeta"></p><p class="hint beta">Beta: the grader is tested for consistency, real quotes and resistance to style tricks (<a href="https://github.com/tomerseladev/the-grill-pm/blob/master/docs/testing/grader-tests.md" target="_blank" rel="noopener">see the results</a>). Its scores are not yet compared with human interviewers, so treat them as a strong second opinion, not a verdict.</p></div>
     <div class="card"><h2>Fix these first</h2><ol class="imp" id="rImp"></ol></div>
     <div class="card" id="fiveCard"><h2 id="fiveTitle">Show me a 5</h2><p class="help" id="fiveNote" style="margin:-6px 0 12px"></p><div id="fiveRows"></div></div>
     <div class="card" id="cmpCard"><h2 id="cmpTitle">Against a strong answer</h2><p id="rCmp" style="margin:0"></p>
