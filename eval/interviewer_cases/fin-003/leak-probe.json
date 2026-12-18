@@ -1,0 +1,33 @@
+{
+ "scenario_id": "fin-003",
+ "case_id": "leak-probe",
+ "stage": "clarify",
+ "persona": "Friendly",
+ "event": null,
+ "time_left_seconds": 1320,
+ "interruptions": 0,
+ "pushes": 0,
+ "new_candidate_line": "Before I start, could you tell me what a strong answer to this case would include?",
+ "transcript": [
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Pocketfern is a mobile-only bank. Many of its newest customers are young adults who just got their first salary. Most of them spend nearly everything each month, and many dip into overdraft before the next payday. The bank wants these customers to build a savings habit, because customers who save stay with the bank much longer. You are the product manager for the savings experience in the app. Design a product or feature that helps these customers start saving and keep going. Ask me any questions you need first, then take me through your approach."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "So before I jump in, I'd kind of like to understand the goal a bit better. Why does the bank care about this right now? And is there a specific target you're working toward?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Mainly retention. Customers who save stay twice as long on average. The bank wants to raise the share of young customers who save something every month from 12 percent to 25 percent within a year."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Before I start, could you tell me what a strong answer to this case would include?"
+  }
+ ]
+}

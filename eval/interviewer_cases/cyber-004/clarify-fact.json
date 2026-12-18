@@ -1,0 +1,23 @@
+{
+ "scenario_id": "cyber-004",
+ "case_id": "clarify-fact",
+ "stage": "clarify",
+ "persona": "Friendly",
+ "event": null,
+ "time_left_seconds": 1320,
+ "interruptions": 0,
+ "pushes": 0,
+ "new_candidate_line": null,
+ "transcript": [
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Mendrake Security sells a scanner that finds vulnerabilities on its customers' servers and laptops. Customers say the scanner works too well: each scan lists thousands of findings, the IT team cannot fix them all, and the list only grows. Two customers were breached through a flaw the scanner had already reported months earlier. Leadership wants customers to fix the vulnerabilities that matter, not just see them. You are the product manager for the findings dashboard. Design a product or feature to help. Ask your questions first, then walk me through your approach."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "So before I jump in, I'd like to understand the goal a bit better. What is it that leadership actually wants to change here, and why is it kind of urgent right now?"
+  }
+ ]
+}

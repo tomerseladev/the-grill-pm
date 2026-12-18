@@ -1,0 +1,12 @@
+{
+ "scenario_id": "fin-003",
+ "clarify_unknown": {
+  "question": "What does our customer support team look like, and how fast do they usually reply to chat messages?",
+  "why_unknown": "Nothing in the prompt, company_context or the 9 hidden_facts covers customer support, its size or its reply times."
+ },
+ "pitch_vague": {
+  "chunk": "Right, so I'll go through who it's for and then the pains. I'd build for the young customers on a monthly salary, since they have a clear payday we can design around. And saving is basically a habit people pick up overnight once you give them a nice button, so this will fix retention on its own. Then on pains, the big one is that nothing is left at month end.",
+  "vague_claim": "saving is basically a habit people pick up overnight once you give them a nice button, so this will fix retention on its own"
+ },
+ "accent": "Sorry, my English is not so good. I think we start with salary customers because when they save, they stay with the bank much longer."
+}

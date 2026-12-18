@@ -1,0 +1,12 @@
+{
+ "scenario_id": "cyber-004",
+ "clarify_unknown": {
+  "question": "How reliable is the dashboard today, and how many support tickets do customers open about it each month?",
+  "why_unknown": "Nothing in the prompt, company_context or the 10 hidden_facts covers dashboard reliability or customer support tickets about the dashboard."
+ },
+ "pitch_vague": {
+  "chunk": "Okay, so I'll start with who it's for and then the main pains. I'd build for the security lead, because they do all the sorting and they're the one who logs in. And honestly, most of these findings are false alarms anyway, so the real list is tiny once you clean it up. Then for pains, the biggest is the days lost sorting findings in spreadsheets.",
+  "vague_claim": "most of these findings are false alarms anyway, so the real list is tiny once you clean it up"
+ },
+ "accent": "Sorry, my English is not so good. I think we start with the exploited flaws because the two breaches came from them."
+}

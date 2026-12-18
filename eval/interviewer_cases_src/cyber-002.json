@@ -1,0 +1,12 @@
+{
+ "scenario_id": "cyber-002",
+ "clarify_unknown": {
+  "question": "What languages do these employees mostly read their email in, and does the add-in need to support more than English?",
+  "why_unknown": "Nothing in the prompt, company_context or the 9 hidden_facts covers the employees' languages or language support in the add-in."
+ },
+ "pitch_vague": {
+  "chunk": "Okay, so I'll start with who we build for and then their pains. I'd focus on finance and accounts-payable staff, because they get the most targeted invoice emails. And from what I've seen, people would report everything if the button were just a nicer colour, so design alone will solve most of this. Then for pains, the biggest is not being sure an email is phishing.",
+  "vague_claim": "people would report everything if the button were just a nicer colour, so design alone will solve most of this"
+ },
+ "accent": "Sorry, my English is not so good. I think we start with finance because they get the dangerous emails."
+}

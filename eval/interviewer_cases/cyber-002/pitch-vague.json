@@ -1,0 +1,93 @@
+{
+ "scenario_id": "cyber-002",
+ "case_id": "pitch-vague",
+ "stage": "pitch",
+ "persona": "Skeptical",
+ "event": null,
+ "time_left_seconds": 840,
+ "interruptions": 0,
+ "pushes": 0,
+ "new_candidate_line": "Okay, so I'll start with who we build for and then their pains. I'd focus on finance and accounts-payable staff, because they get the most targeted invoice emails. And from what I've seen, people would report everything if the button were just a nicer colour, so design alone will solve most of this. Then for pains, the biggest is not being sure an email is phishing.",
+ "transcript": [
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Bluewater Secure sells email security to mid-size companies. Its customers' security teams tell us the same thing: employees receive suspicious emails every week, but very few report them. When a real phishing email slips through, the team often hears about it only after someone has clicked. You are the product manager for the employee-facing side of the product. Design something that gets non-technical employees to report suspicious emails. Ask me any questions you like first, then walk me through your approach."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "So before I jump in, what is Bluewater actually trying to get out of this? Is it just more reports, or is there a bigger business reason behind it?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Bluewater wants to raise the share of suspicious emails that get reported, because customers who see more reports renew at a higher rate. The target is to double the reporting rate within a year."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Okay, and who are these employees, basically? Like, what does their day look like, and is any one group more at risk than the others?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Most employees work in operations, sales and finance. They use email all day, have no security training beyond a yearly video, and see security as the security team's job. Finance and accounts-payable staff get the most targeted invoice and payment-change emails, and one attack that works on them costs far more than an attack on an average employee."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Got it. And what do they have today? Like, is there already some kind of report button, and if so, how's that going?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "A 'Report' button exists in the toolbar. Only 1 in 5 customers enable it, and in those that do, only a small share of employees ever click it. After a click, the employee sees nothing back."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Do we have any data on how much actually gets reported right now? And do we know why people don't report?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "In pilot customers, employees report about 4 percent of the suspicious emails the gateway later confirms as malicious. In interviews, the top reasons for not reporting are 'I wasn't sure it was phishing', 'it never feels like anyone reads it', and 'I didn't want to waste IT's time'."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "What constraints should I be designing around? I'm kind of thinking about where it lives, what it's allowed to see, and anything legal might not like."
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "The product lives inside the customer's email client, so it cannot add more than one extra click. It cannot read email content outside what the gateway already scans. And customers' legal teams don't allow public leaderboards that rank individual employees."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "And last one, I think. What team and timeline do I have, and is there any appetite for training on the customer side?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "One designer and three engineers are available for one quarter, and the first version must work inside the existing email add-in with no new app to install. On training, customer security teams say awareness budgets are being cut, so the solution can't need a big training programme."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "So just to play it back, the goal is to get non-technical employees to report a lot more of the suspicious emails they get, using the add-in we already have and without leaning on training."
+  },
+  {
+   "stage": "pitch",
+   "who": "Interviewer",
+   "text": "Go ahead. Walk me through your approach."
+  },
+  {
+   "stage": "pitch",
+   "who": "Candidate",
+   "text": "Okay, so I'll start with who we build for and then their pains. I'd focus on finance and accounts-payable staff, because they get the most targeted invoice emails. And from what I've seen, people would report everything if the button were just a nicer colour, so design alone will solve most of this. Then for pains, the biggest is not being sure an email is phishing."
+  }
+ ]
+}

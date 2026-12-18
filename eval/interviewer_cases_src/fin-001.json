@@ -1,0 +1,12 @@
+{
+ "scenario_id": "fin-001",
+ "clarify_unknown": {
+  "question": "How much marketing budget do we have for the launch, and which channels have worked for Kesher Pay before?",
+  "why_unknown": "Nothing in the prompt, company_context or the 9 hidden_facts covers a marketing budget, launch spending or past acquisition channels."
+ },
+ "pitch_vague": {
+  "chunk": "Okay, so I'll start with who it's for and then the main pains. I'd build for developers and designers with a few foreign clients, because they bring most of the payment volume. And honestly, everyone hates their bank, so they'll all switch to us the moment we launch. Then for pains, I'd look at slow wires and the hidden spread.",
+  "vague_claim": "everyone hates their bank, so they'll all switch to us the moment we launch"
+ },
+ "accent": "Sorry, my English is not so good. I think we start with developers because the wallets don't give them Israeli tax documents."
+}

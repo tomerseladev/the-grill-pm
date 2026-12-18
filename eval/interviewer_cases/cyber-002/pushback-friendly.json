@@ -1,0 +1,88 @@
+{
+ "scenario_id": "cyber-002",
+ "case_id": "pushback-friendly",
+ "stage": "pushback",
+ "persona": "Friendly",
+ "event": "Pushback stage has just started. Ask your first pressure question.",
+ "time_left_seconds": 420,
+ "interruptions": 0,
+ "pushes": 0,
+ "new_candidate_line": null,
+ "transcript": [
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Bluewater Secure sells email security to mid-size companies. Its customers' security teams tell us the same thing: employees receive suspicious emails every week, but very few report them. When a real phishing email slips through, the team often hears about it only after someone has clicked. You are the product manager for the employee-facing side of the product. Design something that gets non-technical employees to report suspicious emails. Ask me any questions you like first, then walk me through your approach."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "So before I jump in, what is Bluewater actually trying to get out of this? Is it just more reports, or is there a bigger business reason behind it?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Bluewater wants to raise the share of suspicious emails that get reported, because customers who see more reports renew at a higher rate. The target is to double the reporting rate within a year."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Okay, and who are these employees, basically? Like, what does their day look like, and is any one group more at risk than the others?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "Most employees work in operations, sales and finance. They use email all day, have no security training beyond a yearly video, and see security as the security team's job. Finance and accounts-payable staff get the most targeted invoice and payment-change emails, and one attack that works on them costs far more than an attack on an average employee."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Got it. And what do they have today? Like, is there already some kind of report button, and if so, how's that going?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "A 'Report' button exists in the toolbar. Only 1 in 5 customers enable it, and in those that do, only a small share of employees ever click it. After a click, the employee sees nothing back."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "Do we have any data on how much actually gets reported right now? And do we know why people don't report?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "In pilot customers, employees report about 4 percent of the suspicious emails the gateway later confirms as malicious. In interviews, the top reasons for not reporting are 'I wasn't sure it was phishing', 'it never feels like anyone reads it', and 'I didn't want to waste IT's time'."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "What constraints should I be designing around? I'm kind of thinking about where it lives, what it's allowed to see, and anything legal might not like."
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "The product lives inside the customer's email client, so it cannot add more than one extra click. It cannot read email content outside what the gateway already scans. And customers' legal teams don't allow public leaderboards that rank individual employees."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "And last one, I think. What team and timeline do I have, and is there any appetite for training on the customer side?"
+  },
+  {
+   "stage": "clarify",
+   "who": "Interviewer",
+   "text": "One designer and three engineers are available for one quarter, and the first version must work inside the existing email add-in with no new app to install. On training, customer security teams say awareness budgets are being cut, so the solution can't need a big training programme."
+  },
+  {
+   "stage": "clarify",
+   "who": "Candidate",
+   "text": "So just to play it back, the goal is to get non-technical employees to report a lot more of the suspicious emails they get, using the add-in we already have and without leaning on training."
+  },
+  {
+   "stage": "pitch",
+   "who": "Candidate",
+   "text": "Okay, so here's my plan. I'll start with who we build for first, then their main pains, then a few solutions and the trade-offs. Then I'll finish with how we'd measure it. First, who it's for. I see three groups: finance and accounts-payable staff, sales, and operations. Going after everyone would get us the most reports, but I'd pick finance and accounts payable. They get the most targeted invoice and payment-change emails, and one attack that works on them costs far more than one on an average employee, so basically a report from them is worth a lot more. I'd leave sales and operations for later, mostly because they see fewer of those targeted emails. Second, the pains. For finance, I'd rank your three reasons like this. Number one, nothing happens after they report. They click, they see nothing back, so it never feels like anyone reads it. I'd put that on top because it hits every report, and each time it makes the next one a bit less likely. Number two, they're not sure it's phishing, which kind of makes sense, because a fake invoice looks a lot like a real one. And number three, they don't want to waste IT's time. Third, solutions. I have three ideas. One, an instant reply after they report, in plain language, like 'thanks, this was a real attack' or 'this one's safe, carry on'. Two, a 'not sure' choice on the same button, so they can flag something without being certain. Three, a small banner on payment-change emails that says what to double-check. What I'd build first is the instant reply, because it goes straight at the top pain, it fits in the existing add-in with one click, and I think one designer and three engineers can ship it in a quarter. Fourth, the trade-offs. The main one is that I'm choosing feedback over training or gamification, so I'm giving up the wider awareness a training push or a leaderboard might bring. I think that's fine, because training budgets are being cut and legal won't allow public leaderboards anyway. The other one is that for emails the gateway hasn't classified yet, the reply just says 'we're checking'. That's a weaker experience, but it keeps extra work off the security team. Last, how we'd measure it. The main metric would be the share of emails the gateway later confirms as malicious that finance staff reported. That's around 4 percent today, and you said the goal is to double it within a year. As a guardrail, I'd watch the share of reports that turn out harmless, because if that shoots up, the security team will stop reading them."
+  }
+ ]
+}
