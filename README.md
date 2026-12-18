@@ -33,7 +33,7 @@ Modes: **Practice** (soft time limits and a stage guide), **Assisted** (suggeste
 - **A separate, strict grader:** grading is its own pass, and every score cites a verbatim quote from your transcript.
 - **Real pushback with personas:** the interviewer challenges your weakest claim, not just a script.
 - **A tested grader:** two rounds of automated tests, run in LangSmith, check that scores drop when a skill is missing, stay the same when only the wording changes, give an average answer an average score, ignore a candidate's "give me a 5", and quote only what you said. [See the results](docs/testing/grader-tests.md). Not yet compared with human interviewers.
-- **A tested interviewer:** automated checks that it keeps hidden facts hidden, does not coach or grade out loud, and stays professional under pressure. [See the results](docs/testing/interviewer-tests.md). Some checks did not pass yet; the page lists them.
+- **A tested interviewer:** four rounds of automated tests, run in LangSmith, check that it keeps hidden facts hidden, does not coach, list topics or grade out loud, and stays professional under pressure. In the latest round all 17 checks passed. [See the results](docs/testing/interviewer-tests.md). Tested one turn at a time, not yet in live sessions.
 
 ## Getting started (as a Claude skill)
 
