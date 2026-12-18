@@ -25,7 +25,7 @@ The output is the page that gets published. It is not kept in the repo.
 | Visitor | AI interviewer and grader | Voice | Mic | Saved history |
 |---|---|---|---|---|
 | The owner's organization | yes | Claude voice | yes, in Chromium browsers | in their Claude account |
-| Anyone else with access | yes | the browser's own voice | no | in their own browser only |
+| Anyone else with the link (the app is public) | yes | the browser's own voice | no | in their own browser only |
 
 Findings: [`docs/testing/2026-11-25-public-access/`](../docs/testing/2026-11-25-public-access/).
 

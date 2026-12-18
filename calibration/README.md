@@ -9,3 +9,5 @@ Method:
 5. The exercise is re-run whenever the model changes.
 
 **No results exist yet.**
+
+Until then, the grader's automated test results are in [`docs/testing/grader-tests.md`](../docs/testing/grader-tests.md).
