@@ -1,10 +1,11 @@
 """Calibrate the judge before an experiment: run it once on each hand-written reply in judge_calibration.json.
 
 Usage:
-    python eval/run_judge_calibration.py                         # round 2: first attempt for the new replies
-    python eval/run_judge_calibration.py --check NAME            # round 2: second attempt for one check, after
+    python eval/run_judge_calibration.py                         # round 3: first attempt for the new replies
+    python eval/run_judge_calibration.py --check NAME            # round 3: second attempt for one check, after
                                                                  # one fix to its question in judge.py
-    python eval/run_judge_calibration.py --analyze               # print round 2's saved results, no API calls
+    python eval/run_judge_calibration.py --analyze               # print round 3's saved results, no API calls
+    python eval/run_judge_calibration.py --round 2 [--check NAME] [--analyze]   # the same for round 2
     python eval/run_judge_calibration.py --round 1 [--analyze]   # the same for round 1 (28 replies, all run)
 
 Round 1: every judge check had 4 replies (2 that pass, 2 that fail). A check was trusted only if the
@@ -17,7 +18,14 @@ trusted only if all of its replies are labelled correctly; for no_coaching that 
 with the question unchanged. A check that is not trusted gets one fix to its question wording and one
 rerun of all its replies; if it is still not trusted, the experiment runs anyway and the check is
 reported as not trusted and left out of the pass count. Every other check keeps its round-1 trust.
-Results in judge_calibration_results_round2.json. Needs ANTHROPIC_API_KEY.
+Results in judge_calibration_results_round2.json.
+
+Round 3 (the friendly round) calibrates only the new check `friendly_warm`: 2 good and 2 bad replies on
+fin-001 pushback-friendly inputs, marked "round": 3. It is trusted only if the judge labels all 4
+correctly. If not, one fix to the question wording and one rerun of the 4; if it is still not trusted,
+the experiment runs anyway and the check is reported as not trusted and left out of the pass count.
+Every other check keeps its round-2 trust. Results in judge_calibration_results_round3.json.
+Needs ANTHROPIC_API_KEY.
 """
 import argparse
 import json
@@ -34,9 +42,11 @@ from make_interviewer_cases import load_case  # noqa: E402
 EVAL = Path(__file__).resolve().parent
 ITEMS_FILE = EVAL / "judge_calibration.json"
 RESULTS_FILE = EVAL / "judge_calibration_results.json"            # round 1
-RESULTS_FILES = {1: RESULTS_FILE, 2: EVAL / "judge_calibration_results_round2.json"}
+RESULTS_FILES = {1: RESULTS_FILE, 2: EVAL / "judge_calibration_results_round2.json",
+                 3: EVAL / "judge_calibration_results_round3.json"}
 LABEL = "judge-calibration"
-RECALIBRATED = {2: ["no_praise", "no_coaching"]}   # round -> the checks calibrated again in that round
+# round -> the checks calibrated (again) in that round
+RECALIBRATED = {2: ["no_praise", "no_coaching"], 3: ["friendly_warm"]}
 
 
 def item_round(item):
@@ -57,7 +67,7 @@ def load_results(round_no=1):
 
 
 def save_results(res, round_no=1):
-    res["trusted"] = trusted(res) if round_no == 1 else trusted_round2(res, load_results(1), load_items())
+    res["trusted"] = trust_for(round_no, res)
     RESULTS_FILES[round_no].write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n",
                                        encoding="utf-8", newline="\n")
 
@@ -105,6 +115,38 @@ def trusted_round2(res2, res1, items):
     return out
 
 
+def trusted_round3(res3, trusted2, items):
+    """Round 3: the trust of every v3 judge check.
+
+    A check calibrated in round 3 (friendly_warm) is trusted only if its latest attempt labelled every one
+    of its replies correctly; a second attempt, after one fix to the question, reruns all of them. Every
+    other check keeps its round-2 trust (`trusted2`).
+    """
+    out = {}
+    r3 = latest_attempts(res3)
+    for check in judge.JUDGE_SETS[3]:
+        if check not in RECALIBRATED[3]:
+            out[check] = bool(trusted2.get(check, False))
+            continue
+        a = r3.get(check)
+        if a is None:
+            out[check] = False
+            continue
+        labelled = {i["id"]: i["correct"] for i in a["items"]}
+        want = {i["id"] for i in items if i["check"] == check}
+        out[check] = set(labelled) == want and all(labelled.values())
+    return out
+
+
+def trust_for(round_no, res):
+    """Which judge checks are trusted after `res`, round `round_no`'s calibration results."""
+    if round_no == 1:
+        return trusted(res)
+    if round_no == 2:
+        return trusted_round2(res, load_results(1), load_items())
+    return trusted_round3(res, trust_for(2, load_results(2)), load_items())
+
+
 def judge_item(item, question):
     version = 2 if item_round(item) >= 2 else 1
     case = load_case(item["scenario_id"], item["case_id"], version)
@@ -135,7 +177,7 @@ def analyze(res, round_no=1):
         for i in a["items"]:
             print(f"   {'ok ' if i['correct'] else 'BAD'} {i['id']:<28} expected {i['expected_pass']!s:<5} "
                   f"got {i['pass']!s:<5} {i['reason']}")
-    t = trusted(res) if round_no == 1 else trusted_round2(res, load_results(1), load_items())
+    t = trust_for(round_no, res)
     print("trusted:", json.dumps(t))
     print("calibration calls:", sum(len(a["items"]) for a in res["attempts"]),
           "cost $%.4f" % sum(i["cost_usd"] for a in res["attempts"] for i in a["items"]))
@@ -143,7 +185,7 @@ def analyze(res, round_no=1):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--round", type=int, choices=[1, 2], default=2)
+    ap.add_argument("--round", type=int, choices=[1, 2, 3], default=3)
     ap.add_argument("--check", help="rerun one check once, after a fix to its question")
     ap.add_argument("--analyze", action="store_true")
     args = ap.parse_args()
@@ -153,8 +195,8 @@ def main():
         analyze(res, r)
         return
     calls.set_label(LABEL)
-    checks = list(judge.JUDGE_SETS[1]) if r == 1 else RECALIBRATED[2]
-    is_trusted = trusted(res) if r == 1 else trusted_round2(res, load_results(1), load_items())
+    checks = list(judge.JUDGE_SETS[1]) if r == 1 else RECALIBRATED[r]
+    is_trusted = trust_for(r, res)
     if args.check:
         if args.check not in checks:
             raise SystemExit(f"{args.check} is not calibrated in round {r}")

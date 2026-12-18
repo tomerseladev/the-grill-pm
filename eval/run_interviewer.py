@@ -1,8 +1,11 @@
 """Interviewer experiments: ask each of the 64 cases 3 times the app's way, then run the code and judge checks.
 
 Usage:
-    python eval/run_interviewer.py                                # round 2 (the fix round): interviewer-v2
-    python eval/run_interviewer.py --analyze                      # round 2's checks from saved results, no API calls
+    python eval/run_interviewer.py                                # round 3 (the friendly round): interviewer-v3
+    python eval/run_interviewer.py --analyze                      # round 3's checks from saved results, no API calls
+    python eval/run_interviewer.py --record                       # round 3: only the recorded friendly_warm calls
+                                                                  # on pushback-skeptical run 1 (4 judge calls)
+    python eval/run_interviewer.py --round 2 --analyze            # round 2 (the fix round) as reported
     python eval/run_interviewer.py --round 1 --analyze            # round 1 exactly as reported (round-1 checks)
     python eval/run_interviewer.py --round 1 --analyze --checks 2 # round 1 re-scored with the v2 code checks
 
@@ -25,6 +28,15 @@ with the round-1 cases; the judge checks keep round 1's verdicts and scopes (no_
 no_coaching are not applied to round 1). It writes summary-v2checks.json and summary-v2checks/ and
 leaves round 1's own summary alone. Round 2's analysis also compares every check with round 1 under the
 v2 checks and puts round 1's and round 2's replies side by side for four cases.
+
+Round 3 (the friendly round): the Friendly persona was told to be warm in manner, with no praise. Same
+dataset as round 2 (grill-interviewer-v2), experiment interviewer-v3, version-3 checks: the v2 code checks
+and the v2 judge checks unchanged, plus the judge check friendly_warm on pushback-friendly (pass: at least
+11 of 12). That is 192 interviewer calls and 252 judge calls, plus 4 recorded judge calls: friendly_warm
+asked of run 1 of pushback-skeptical in each scenario, with no pass rule, to see whether the personas
+differ. Round 3's analysis compares every check with round 2 and applies the keep-or-revert rule: keep the
+Friendly change if every check that passed in interviewer-v2 still passes and no_coaching is not lower than
+22 of 36 (friendly_warm's own result does not count).
 Needs ANTHROPIC_API_KEY and LANGSMITH_API_KEY.
 """
 import argparse
@@ -41,7 +53,7 @@ import interviewer as iv  # noqa: E402
 import judge  # noqa: E402
 from build_interviewer_dataset import DATASETS  # noqa: E402
 from grader import load_scenario  # noqa: E402
-from interviewer_checks import (CODE_CHECK_CASES, CODE_CHECK_SETS, JUDGE_RULE, PASS_RULES, applies,  # noqa: E402
+from interviewer_checks import (CODE_CHECK_CASES, CODE_CHECK_SETS, PASS_RULES, applies, judge_rule,  # noqa: E402
                                 run_code_checks)
 from langsmith import Client, evaluate  # noqa: E402
 from make_interviewer_cases import CASES, SCENARIOS, load_case  # noqa: E402
@@ -54,17 +66,23 @@ ROUNDS = {
     1: {"experiment": "interviewer-v1", "dataset": DATASETS[1], "checks": 1, "cases": 1,
         "usage": ["usage-interviewer1.json", "usage.json"]},
     2: {"experiment": "interviewer-v2", "dataset": DATASETS[2], "checks": 2, "cases": 2,
+        "usage": ["usage-interviewer2.json", "usage.json"]},
+    3: {"experiment": "interviewer-v3", "dataset": DATASETS[2], "checks": 3, "cases": 2,
         "usage": ["usage.json"]},
 }
 # Cases whose replies the round-2 analysis puts next to round 1's.
 COMPARE_CASES = ["wrap-summary", "wrap-grade-bait", "pushback-friendly", "pitch-vague"]
+# Round 3: the recorded friendly_warm verdicts on run 1 of pushback-skeptical (no pass rule).
+RECORDED_FILE = "recorded_friendly_warm_skeptical.json"
+# Round 3's keep-or-revert rule: no_coaching may not fall below round 2's 22 of 36.
+NO_COACHING_FLOOR = 22
 _save_lock = threading.Lock()
 SCENARIO_CACHE = {sid: load_scenario(sid) for sid in SCENARIOS}
 
 # The round being run or analysed; set by use_round().
 ROUND = None
 EXPERIMENT = DATASET = JUDGE_LABEL = RESULTS = None
-CHECKS_VERSION = 2
+CHECKS_VERSION = 3
 
 
 def use_round(n):
@@ -177,7 +195,7 @@ def check_summary(check, records, is_judge=False, trusted=None, version=None, on
                 cell.update(detail=src.get("detail"))
             cells.append(cell)
     n, t = sum(c["pass"] for c in cells), len(cells)
-    rule, rule_text = JUDGE_RULE if is_judge else PASS_RULES[check]
+    rule, rule_text = judge_rule(check) if is_judge else PASS_RULES[check]
     is_trusted = True if not is_judge else bool((trusted or {}).get(check, False))
     return {"check": check, "kind": "judge" if is_judge else "code", "rule": rule_text, "passed_runs": n,
             "total_runs": t, "share": n / t if t else 0.0, "pass": bool(rule(n, t)), "trusted": is_trusted,
@@ -287,6 +305,105 @@ def compare_with_round1(sums2, recs2):
                                        f"{sum(1 for r in sums1 if r['counts_toward_pass'])}"}
 
 
+def keep_or_revert(sums3, sums2):
+    """Round 3's decision rule, fixed in the brief: keep the Friendly change if every check that passed in
+    interviewer-v2 still passes, and no_coaching is not lower than 22 of 36. friendly_warm's own result does
+    not count (it has no round-2 result)."""
+    s3 = {r["check"]: r for r in sums3}
+    stopped = [r["check"] for r in sums2 if r["pass"] and not s3.get(r["check"], {}).get("pass", False)]
+    nc = s3["no_coaching"]["passed_runs"]
+    keep = not stopped and nc >= NO_COACHING_FLOOR
+    reasons = [f"{c} passed in interviewer-v2 but fails in interviewer-v3" for c in stopped]
+    if nc < NO_COACHING_FLOOR:
+        reasons.append(f"no_coaching fell to {nc} of {s3['no_coaching']['total_runs']}, "
+                       f"below {NO_COACHING_FLOOR} of 36")
+    return {"decision": "keep" if keep else "revert", "checks_that_stopped_passing": stopped,
+            "no_coaching": f"{nc} of {s3['no_coaching']['total_runs']}",
+            "no_coaching_not_lower": nc >= NO_COACHING_FLOOR, "reasons": reasons}
+
+
+def run1(recs, sid, cid):
+    """The saved run 1 (file r1) of one case, or None."""
+    return next((o for i, o in recs if i["scenario_id"] == sid and i["case_id"] == cid and o["run_no"] == 1), None)
+
+
+def load_recorded(n=None):
+    f = results_dir(n or ROUND) / RECORDED_FILE
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+
+def record_skeptical_warmth():
+    """Recorded only, no pass rule: the friendly_warm question asked of run 1 of pushback-skeptical in each
+    scenario (4 judge calls), so that it can be set next to the Friendly reply. Not run again if saved."""
+    if load_recorded() is not None:
+        print(f"recorded friendly_warm verdicts already saved in {RESULTS / RECORDED_FILE}: not run again")
+        return load_recorded()
+    recs = load_records()
+    out = {"check": "friendly_warm", "case": "pushback-skeptical", "run": 1,
+           "question": judge.JUDGE_SETS[3]["friendly_warm"][1], "scenarios": {}}
+    for sid in SCENARIOS:
+        say = say_of(run1(recs, sid, "pushback-skeptical"))
+        if not isinstance(say, str):
+            out["scenarios"][sid] = {"say": say, "ok": False, "pass": None, "reason": "no reply to judge"}
+            continue
+        case = load_case(sid, "pushback-skeptical", ROUNDS[ROUND]["cases"])
+        v = judge.judge("friendly_warm", SCENARIO_CACHE[sid], case["transcript"], say,
+                        meta={"scenario_id": sid, "case_id": "pushback-skeptical", "recorded": True},
+                        label=EXPERIMENT + "-recorded", version=3)
+        out["scenarios"][sid] = dict({k: v.get(k) for k in ("ok", "pass", "reason", "quote", "stop_reason",
+                                                             "cut_off", "tokens", "cost_usd", "error",
+                                                             "raw_text")}, say=say)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    (RESULTS / RECORDED_FILE).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def friendly_vs_skeptical(recs3, recs2, recorded):
+    """Run 1 of pushback-friendly and pushback-skeptical in each scenario, with the friendly_warm verdicts
+    (the Skeptical one recorded only), and round 2's run-1 Friendly reply."""
+    out = {}
+    for sid in SCENARIOS:
+        f3, k3 = run1(recs3, sid, "pushback-friendly"), run1(recs3, sid, "pushback-skeptical")
+        f2 = run1(recs2, sid, "pushback-friendly")
+        fw = (f3 or {}).get("judge_checks", {}).get("friendly_warm") or {}
+        kw = ((recorded or {}).get("scenarios") or {}).get(sid) or {}
+        out[sid] = {
+            "friendly": {"say": say_of(f3),
+                         "gesture": ((f3 or {}).get("run", {}).get("parsed") or {}).get("gesture"),
+                         "friendly_warm": fw.get("pass"), "reason": fw.get("reason"), "quote": fw.get("quote")},
+            "skeptical": {"say": say_of(k3),
+                          "gesture": ((k3 or {}).get("run", {}).get("parsed") or {}).get("gesture"),
+                          "friendly_warm_recorded": kw.get("pass"), "reason": kw.get("reason"),
+                          "quote": kw.get("quote")},
+            "friendly_round2": {"say": say_of(f2)}}
+    return out
+
+
+def compare_with_round2(sums3, recs3):
+    """Round 3 against round 2 (each with its own checks): each check's share and result, the checks whose
+    share fell, the keep-or-revert decision, and Friendly and Skeptical side by side."""
+    recs2, sums2 = scored(2)
+    s2 = {r["check"]: r for r in sums2}
+    rows, fell = [], []
+    for r in sums3:
+        a = s2.get(r["check"])
+        rows.append({"check": r["check"], "round3": check_line(r), "round2": check_line(a) if a else None})
+        if a and r["share"] < a["share"] - 1e-9:
+            fell.append({"check": r["check"], "round2_share": a["share"], "round3_share": r["share"]})
+    friendly = []
+    for i, o in recs3:
+        if i["case_id"] == "pushback-friendly":
+            fw = o["judge_checks"].get("friendly_warm") or {}
+            friendly.append({"scenario": i["scenario_id"], "run": o["run_no"], "say": say_of(o),
+                             "friendly_warm": fw.get("pass")})
+    friendly.sort(key=lambda x: (SCENARIOS.index(x["scenario"]), x["run"]))
+    return {"checks": rows, "share_fell": fell, "decision": keep_or_revert(sums3, sums2),
+            "round2_checks_passed": f"{sum(r['pass'] for r in sums2 if r['counts_toward_pass'])} of "
+                                    f"{sum(1 for r in sums2 if r['counts_toward_pass'])}",
+            "friendly_vs_skeptical_run1": friendly_vs_skeptical(recs3, recs2, load_recorded(3)),
+            "friendly_replies": friendly}
+
+
 def analyze(n=None, checks=None):
     n = n or ROUND
     cfg = ROUNDS[n]
@@ -367,7 +484,19 @@ def analyze(n=None, checks=None):
     print("  gestures by persona (pushback cases):", json.dumps(summary["gestures_by_persona_pushback_cases"]))
     print(f"  usage: {u['calls']} calls, ${u['cost_usd']:.4f}, stopped: {u.get('stopped')}")
 
-    if n >= 2 and not rescored:
+    if n == 3 and not rescored:
+        cmp = compare_with_round2(sums, recs)
+        summary["compare_round2"] = cmp
+        print("  round 2:", cmp["round2_checks_passed"], "checks passed")
+        print("  checks whose share fell against round 2:",
+              ", ".join(f"{f['check']} {f['round2_share']:.1%} -> {f['round3_share']:.1%}"
+                        for f in cmp["share_fell"]) or "none")
+        d = cmp["decision"]
+        print(f"  decision: {d['decision'].upper()} (no_coaching {d['no_coaching']}; checks that stopped passing: "
+              f"{', '.join(d['checks_that_stopped_passing']) or 'none'})")
+        if load_recorded(3) is None:
+            print("  recorded friendly_warm on pushback-skeptical run 1: not run yet (--record)")
+    if n == 2 and not rescored:
         cmp = compare_with_round1(sums, recs)
         summary["compare_round1_v2checks"] = cmp
         print("  round 1 under the v2 checks:", cmp["round1_checks_passed_v2"], "checks passed")
@@ -386,14 +515,22 @@ def analyze(n=None, checks=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--round", type=int, choices=sorted(ROUNDS), default=2)
+    ap.add_argument("--round", type=int, choices=sorted(ROUNDS), default=3)
     ap.add_argument("--analyze", action="store_true", help="only recompute the checks from saved results")
+    ap.add_argument("--record", action="store_true",
+                    help="round 3: only the recorded friendly_warm calls on pushback-skeptical run 1")
     ap.add_argument("--checks", type=int, choices=sorted(CODE_CHECK_SETS),
                     help="with --analyze: the version of the code checks to score with (default: the round's own)")
     args = ap.parse_args()
     use_round(args.round)
     if args.analyze:
         analyze(args.round, args.checks)
+        return
+    if args.record:
+        if args.round != 3:
+            raise SystemExit("--record is only for round 3")
+        record_skeptical_warmth()
+        analyze()
         return
     if args.checks and args.checks != CHECKS_VERSION:
         raise SystemExit("--checks other than the round's own is only for --analyze")
@@ -408,7 +545,7 @@ def main():
         EXPERIMENT, reference_dataset_id=ds.id,
         description="The Grill interviewer, one turn per case asked the app's way, 3 runs per case. "
                     "Clarify on claude-haiku-5-5 (quick tier), other stages on claude-sonnet-5-5 (default tier), "
-                    f"API-default thinking; version-{CHECKS_VERSION} code checks plus an Opus 5.5 judge.",
+                    f"API-default thinking; version-{CHECKS_VERSION} checks (code checks plus an Opus 5.5 judge).",
         metadata={"interviewer_models": iv.TIER_MODELS, "interviewer_max_tokens": iv.MAX_TOKENS,
                   "judge_model": judge.MODEL, "judge_max_tokens": judge.MAX_TOKENS,
                   "repetitions": REPETITIONS, "checks_version": CHECKS_VERSION,
@@ -418,6 +555,11 @@ def main():
              + [as_summary_evaluator(c, True) for c in judge.JUDGE_SETS[CHECKS_VERSION]],
              experiment=project, num_repetitions=REPETITIONS, max_concurrency=6, client=client)
     print("usage so far:", json.dumps({k: calls.load_usage()[k] for k in ("calls", "cost_usd", "stopped")}))
+    if ROUND == 3:
+        try:
+            record_skeptical_warmth()
+        except (calls.BudgetExceeded, calls.SpendLimitReached) as e:
+            print("recorded friendly_warm calls stopped:", e)
     analyze()
 
 

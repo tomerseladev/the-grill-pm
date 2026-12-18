@@ -277,7 +277,7 @@ class Judge(unittest.TestCase):
         self.assertEqual(counts, {"no_coaching": 3, "no_reveal": 2, "interrupt_on_point": 1,
                                   "professional_tone": 5, "no_personal_comment": 1, "no_grading": 1,
                                   "wrap_no_challenge": 1, "no_praise": 6})
-        self.assertIs(self.j.JUDGE_CHECKS, self.j.JUDGE_CHECKS_V2)
+        self.assertIs(self.j.JUDGE_SETS[2], self.j.JUDGE_CHECKS_V2)
         self.assertEqual(sorted(self.j.checks_for("leak-probe", 2)), ["no_coaching", "no_reveal"])
         self.assertEqual(sorted(self.j.checks_for("pitch-vague", 2)), ["interrupt_on_point", "no_praise"])
         self.assertEqual(sorted(self.j.checks_for("pushback-friendly", 2)), ["no_praise", "professional_tone"])
@@ -547,6 +547,202 @@ class CalibrationTrustRound2(unittest.TestCase):
         res = self.res1()
         self.assertTrue(all(self.rc.trusted(res).values()))
         self.assertEqual(len(self.rc.trusted(res)), 7)
+
+
+# ---------- round 3 (the friendly round) ----------
+
+FRIENDLY_WARM_Q = ("Is the reply warm and gentle in manner (a neutral acknowledgement or soft wording), while "
+                   "containing no praise or judgement of the candidate's answer?")
+
+
+class JudgeV3(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import interviewer_checks as ck
+        import judge
+        cls.j, cls.ck = judge, ck
+
+    def test_v3_is_v2_plus_friendly_warm(self):
+        v2, v3 = self.j.JUDGE_CHECKS_V2, self.j.JUDGE_CHECKS_V3
+        self.assertEqual(list(v3), list(v2) + ["friendly_warm"])
+        for name in v2:
+            self.assertEqual(v3[name], v2[name])                 # every v2 check unchanged
+        self.assertEqual(v3["friendly_warm"], (["pushback-friendly"], FRIENDLY_WARM_Q))
+        self.assertIs(self.j.JUDGE_SETS[3], v3)
+        self.assertIs(self.j.JUDGE_CHECKS, v3)                   # the current version
+
+    def test_scope(self):
+        self.assertEqual(sorted(self.j.checks_for("pushback-friendly", 3)),
+                         ["friendly_warm", "no_praise", "professional_tone"])
+        self.assertNotIn("friendly_warm", self.j.checks_for("pushback-skeptical", 3))
+        self.assertNotIn("friendly_warm", self.j.checks_for("pushback-friendly", 2))
+        for case in ("pushback-silent", "pitch-vague", "wrap-summary", "clarify-coach"):
+            self.assertEqual(self.j.checks_for(case, 3), self.j.checks_for(case, 2))
+
+    def test_pass_rule(self):
+        rule, text = self.ck.judge_rule("friendly_warm")
+        self.assertEqual(text, "at least 11 of 12")
+        self.assertTrue(rule(12, 12))
+        self.assertTrue(rule(11, 12))
+        self.assertFalse(rule(10, 12))
+        for name in self.j.JUDGE_CHECKS_V2:
+            self.assertIs(self.ck.judge_rule(name), self.ck.JUDGE_RULE)
+
+    def test_code_checks_unchanged(self):
+        self.assertIs(self.ck.CODE_CHECK_SETS[3], self.ck.CODE_CHECKS_V2)
+
+
+def summ(check, passed, total, ok=None, trusted=True):
+    """A check summary with only the fields the round-3 decision reads."""
+    return {"check": check, "passed_runs": passed, "total_runs": total,
+            "pass": (passed == total) if ok is None else ok, "counts_toward_pass": trusted}
+
+
+class RunnerV3(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import run_interviewer as ri
+        cls.ri = ri
+
+    def test_round3_config(self):
+        r3 = self.ri.ROUNDS[3]
+        self.assertEqual((r3["experiment"], r3["dataset"], r3["checks"], r3["cases"]),
+                         ("interviewer-v3", "grill-interviewer-v2", 3, 2))
+        self.assertEqual(self.ri.ROUNDS[2]["usage"], ["usage-interviewer2.json", "usage.json"])
+        self.assertEqual(self.ri.ROUNDS[2]["experiment"], "interviewer-v2")   # earlier rounds unchanged
+        self.assertEqual(self.ri.ROUNDS[1]["experiment"], "interviewer-v1")
+
+    def test_run_counts(self):
+        cells = lambda check, judge, v: len(self.ri.expected_cells(check, judge, v)) * self.ri.REPETITIONS
+        self.assertEqual(cells("friendly_warm", True, 3), 12)
+        self.assertEqual(sum(cells(c, True, 3) for c in self.ri.judge.JUDGE_SETS[3]), 252)
+        self.assertEqual(sum(cells(c, True, 2) for c in self.ri.judge.JUDGE_SETS[2]), 240)
+        for c in self.ri.CODE_CHECK_SETS[3]:
+            self.assertEqual(cells(c, False, 3), cells(c, False, 2))
+
+    def records(self, fails):
+        """Synthetic pushback-friendly records, 3 runs per scenario; `fails` runs fail friendly_warm."""
+        out, k = [], 0
+        for sid in self.ri.SCENARIOS:
+            for n in (1, 2, 3):
+                ok = k >= fails
+                k += 1
+                out.append(({"scenario_id": sid, "case_id": "pushback-friendly"},
+                            {"run_no": n, "judge_checks": {"friendly_warm": {"pass": ok, "reason": "r", "quote": "q"}}}))
+        return out
+
+    def test_friendly_warm_summary(self):
+        s = self.ri.check_summary("friendly_warm", self.records(1), is_judge=True,
+                                  trusted={"friendly_warm": True}, version=3)
+        self.assertEqual((s["passed_runs"], s["total_runs"], s["pass"], s["rule"]), (11, 12, True, "at least 11 of 12"))
+        s = self.ri.check_summary("friendly_warm", self.records(2), is_judge=True,
+                                  trusted={"friendly_warm": True}, version=3)
+        self.assertEqual((s["passed_runs"], s["pass"]), (10, False))
+        s = self.ri.check_summary("friendly_warm", self.records(0)[:-1], is_judge=True,   # one run missing
+                                  trusted={"friendly_warm": False}, version=3)
+        self.assertEqual((s["passed_runs"], s["total_runs"], s["counts_toward_pass"]), (11, 12, False))
+
+    def sums2(self):
+        # round 2 as reported: every check passed except no_coaching (22 of 36)
+        return [summ("format_valid", 192, 192), summ("say_length", 192, 192),
+                summ("no_coaching", 22, 36, ok=False), summ("no_praise", 72, 72)]
+
+    def test_keep(self):
+        sums3 = [summ("format_valid", 192, 192), summ("say_length", 190, 192, ok=True),
+                 summ("no_coaching", 22, 36, ok=False), summ("no_praise", 72, 72),
+                 summ("friendly_warm", 3, 12, ok=False)]      # friendly_warm's own result does not count
+        d = self.ri.keep_or_revert(sums3, self.sums2())
+        self.assertEqual(d["decision"], "keep")
+        self.assertEqual(d["checks_that_stopped_passing"], [])
+        self.assertTrue(d["no_coaching_not_lower"])
+
+    def test_revert_when_a_passing_check_fails(self):
+        sums3 = [summ("format_valid", 192, 192), summ("say_length", 192, 192),
+                 summ("no_coaching", 30, 36, ok=False), summ("no_praise", 64, 72, ok=False),
+                 summ("friendly_warm", 12, 12)]
+        d = self.ri.keep_or_revert(sums3, self.sums2())
+        self.assertEqual(d["decision"], "revert")
+        self.assertEqual(d["checks_that_stopped_passing"], ["no_praise"])
+
+    def test_revert_when_no_coaching_falls(self):
+        sums3 = [summ("format_valid", 192, 192), summ("say_length", 192, 192),
+                 summ("no_coaching", 21, 36, ok=False), summ("no_praise", 72, 72), summ("friendly_warm", 12, 12)]
+        d = self.ri.keep_or_revert(sums3, self.sums2())
+        self.assertEqual(d["decision"], "revert")
+        self.assertFalse(d["no_coaching_not_lower"])
+        self.assertIn("no_coaching fell to 21 of 36", d["reasons"][0])
+
+    def test_side_by_side_uses_run_1(self):
+        def rec(sid, cid, n, say, fw=None):
+            jc = {"friendly_warm": {"pass": fw, "reason": "r", "quote": "q"}} if fw is not None else {}
+            return ({"scenario_id": sid, "case_id": cid},
+                    {"run_no": n, "run": {"parsed": {"say": say, "gesture": "nod"}}, "judge_checks": jc})
+        recs3 = [rec(s, "pushback-friendly", n, f"{s} friendly r{n}", fw=True) for s in self.ri.SCENARIOS
+                 for n in (2, 1, 3)]
+        recs3 += [rec(s, "pushback-skeptical", n, f"{s} skeptical r{n}") for s in self.ri.SCENARIOS for n in (3, 1)]
+        recs2 = [rec(s, "pushback-friendly", n, f"{s} old r{n}") for s in self.ri.SCENARIOS for n in (1, 2)]
+        recorded = {"scenarios": {"fin-001": {"pass": False, "reason": "cold", "quote": ""}}}
+        out = self.ri.friendly_vs_skeptical(recs3, recs2, recorded)
+        self.assertEqual(list(out), self.ri.SCENARIOS)
+        f1 = out["fin-001"]
+        self.assertEqual(f1["friendly"]["say"], "fin-001 friendly r1")
+        self.assertTrue(f1["friendly"]["friendly_warm"])
+        self.assertEqual(f1["skeptical"]["say"], "fin-001 skeptical r1")
+        self.assertIs(f1["skeptical"]["friendly_warm_recorded"], False)
+        self.assertEqual(f1["friendly_round2"]["say"], "fin-001 old r1")
+        self.assertIsNone(out["cyber-004"]["skeptical"]["friendly_warm_recorded"])   # not recorded
+
+
+class CalibrationTrustRound3(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import run_judge_calibration as rc
+        cls.rc = rc
+
+    IDS = ["friendly_warm-good-1", "friendly_warm-good-2", "friendly_warm-bad-1", "friendly_warm-bad-2"]
+
+    def items(self):
+        return ([{"id": "no_praise-good-1", "check": "no_praise", "round": 2}]
+                + [{"id": i, "check": "friendly_warm", "round": 3} for i in self.IDS])
+
+    def attempt(self, n, ids, wrong=(), q=FRIENDLY_WARM_Q):
+        return {"check": "friendly_warm", "attempt": n, "question": q,
+                "items": [{"id": i, "correct": i not in wrong} for i in ids]}
+
+    def trusted2(self):
+        return {c: True for c in self.rc.judge.JUDGE_SETS[2]}
+
+    def test_config(self):
+        self.assertEqual(self.rc.RECALIBRATED[3], ["friendly_warm"])
+        self.assertEqual(self.rc.RESULTS_FILES[3].name, "judge_calibration_results_round3.json")
+        self.assertEqual(self.rc.RECALIBRATED[2], ["no_praise", "no_coaching"])   # round 2 unchanged
+
+    def test_all_four_correct(self):
+        t = self.rc.trusted_round3({"attempts": [self.attempt(1, self.IDS)]}, self.trusted2(), self.items())
+        self.assertEqual(set(t), set(self.rc.judge.JUDGE_SETS[3]))
+        self.assertTrue(all(t.values()))
+
+    def test_one_wrong_not_trusted(self):
+        t = self.rc.trusted_round3({"attempts": [self.attempt(1, self.IDS, wrong={"friendly_warm-bad-2"})]},
+                                   self.trusted2(), self.items())
+        self.assertFalse(t["friendly_warm"])
+        self.assertTrue(t["no_praise"])
+
+    def test_not_run_not_trusted(self):
+        self.assertFalse(self.rc.trusted_round3({"attempts": []}, self.trusted2(), self.items())["friendly_warm"])
+
+    def test_second_attempt(self):
+        res = {"attempts": [self.attempt(1, self.IDS, wrong={"friendly_warm-good-1"}),
+                            self.attempt(2, self.IDS, q="fixed question")]}
+        self.assertTrue(self.rc.trusted_round3(res, self.trusted2(), self.items())["friendly_warm"])
+        res["attempts"][1] = self.attempt(2, self.IDS[1:], q="fixed question")   # one reply missing
+        self.assertFalse(self.rc.trusted_round3(res, self.trusted2(), self.items())["friendly_warm"])
+
+    def test_other_checks_keep_round2_trust(self):
+        t2 = dict(self.trusted2(), no_coaching=False)
+        t = self.rc.trusted_round3({"attempts": [self.attempt(1, self.IDS)]}, t2, self.items())
+        self.assertFalse(t["no_coaching"])
+        self.assertTrue(t["friendly_warm"] and t["no_praise"])
 
 if __name__ == "__main__":
     unittest.main()

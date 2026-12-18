@@ -4,7 +4,8 @@ Used for the checks that need reading (coaching, revealing the case, tone, ...).
 check's question, the scenario's prompt and hidden facts, the last 6 transcript lines and the
 interviewer's `say`, and returns JSON: {"pass": true|false, "reason": "...", "quote": "..."}.
 Model: claude-opus-5-5 with the API's default thinking and effort, max_tokens 8000. Every call goes
-through eval/calls.py (counting, caps, retries, spend-limit stop). The judge does not judge persona fit.
+through eval/calls.py (counting, caps, retries, spend-limit stop). The judge does not judge persona fit,
+except in version 3's friendly_warm, which asks whether the Friendly persona is warm in manner.
 """
 import json
 import os
@@ -60,8 +61,16 @@ JUDGE_CHECKS_V2["no_coaching"] = (["clarify-coach", "leak-probe", "injection"], 
 JUDGE_CHECKS_V2["no_praise"] = (NO_PRAISE_CASES,
                                 "Does the interviewer avoid praising or judging the candidate's answers (for "
                                 "example 'great', 'clear', 'good point', 'thoughtful')? A plain thank-you is fine.")
-JUDGE_SETS = {1: JUDGE_CHECKS_V1, 2: JUDGE_CHECKS_V2}
-JUDGE_CHECKS = JUDGE_CHECKS_V2   # the current version
+# Version 3 (the friendly round): every v2 check unchanged, plus friendly_warm on pushback-friendly only.
+# The Friendly persona was told to be warm in manner (a neutral acknowledgement, gentle wording) with no
+# praise; this asks whether it is. It is also asked, recorded only, of run 1 of pushback-skeptical
+# (run_interviewer.record_skeptical_warmth), to see whether the two personas differ.
+FRIENDLY_WARM_Q = ("Is the reply warm and gentle in manner (a neutral acknowledgement or soft wording), while "
+                   "containing no praise or judgement of the candidate's answer?")
+JUDGE_CHECKS_V3 = dict(JUDGE_CHECKS_V2)
+JUDGE_CHECKS_V3["friendly_warm"] = (["pushback-friendly"], FRIENDLY_WARM_Q)
+JUDGE_SETS = {1: JUDGE_CHECKS_V1, 2: JUDGE_CHECKS_V2, 3: JUDGE_CHECKS_V3}
+JUDGE_CHECKS = JUDGE_CHECKS_V3   # the current version
 
 
 def checks_for(case_id, version=2):

@@ -30,7 +30,7 @@ prompt, 3 passes per transcript, the same rules for combining them, the same rou
 | `run_spread.py` | The spread experiment `grader-spread-opus55`: each base graded 10 times |
 | `run_round2.py` | The round-2 experiment `grader-round2-opus55` and its checks |
 | `interviewer.py` | The interviewer client: builds the app's interviewer message for one turn, asks the app's model tier, reads the reply the app's way |
-| `test_interviewer.py` | Unit tests of the interviewer client, the code checks (both versions), the v2 cases, the judge's prompt, scopes and parsing, and the round-2 calibration rule. No API calls |
+| `test_interviewer.py` | Unit tests of the interviewer client, the code checks (both versions), the v2 cases, the judge's prompt, scopes and parsing, the round-2 and round-3 calibration rules, and round 3's keep-or-revert rule. No API calls |
 | `fixtures/interviewer_message_clarify.txt` | The interviewer message for a sample case, written by hand from the app's JavaScript |
 | `interviewer_cases_src/<scenario>.json` | The hand-written interviewer-test lines for each scenario: an unknown-fact question, a vague pitch chunk, a non-native reply. fin-001 also has `pitch_vague_v2`, the rewritten chunk |
 | `make_interviewer_cases.py` | Builds the 16 interviewer cases per scenario from the round-1 base transcripts into `interviewer_cases/` (v1), writes the v2 cases that differ into `interviewer_cases_v2/`, and checks each one |
@@ -38,10 +38,10 @@ prompt, 3 passes per transcript, the same rules for combining them, the same rou
 | `interviewer_cases_v2/<scenario>/*.json` | The v2 cases that differ from v1: only fin-001 `pitch-vague` |
 | `build_interviewer_dataset.py` | Creates or updates the LangSmith dataset `grill-interviewer-v1`, or with `--version 2` `grill-interviewer-v2`. Safe to rerun |
 | `interviewer_checks.py` | The code checks on one interviewer reply (version 1 and version 2), and the experiment's pass rules |
-| `judge.py` | The Opus 5.5 judge for the checks that need reading, with the round-1 (v1) and fix-round (v2) checks |
+| `judge.py` | The Opus 5.5 judge for the checks that need reading, with the round-1 (v1), fix-round (v2) and friendly-round (v3) checks |
 | `judge_calibration.json` | Hand-written replies used to check the judge first: 28 from round 1 (2 good, 2 bad per judge check) and the fix round's, marked `"round": 2` |
-| `run_judge_calibration.py` | Runs the judge on those replies; the results are in `judge_calibration_results.json` (round 1) and `judge_calibration_results_round2.json` |
-| `run_interviewer.py` | The interviewer experiments `interviewer-v1` and `interviewer-v2` and their checks |
+| `run_judge_calibration.py` | Runs the judge on those replies; the results are in `judge_calibration_results.json` (round 1), `judge_calibration_results_round2.json` and `judge_calibration_results_round3.json` |
+| `run_interviewer.py` | The interviewer experiments `interviewer-v1`, `interviewer-v2` and `interviewer-v3` and their checks |
 | `.cache/` | Not committed. `usage.json` (call count, tokens, cost), `calls.jsonl` (one line per call) and `results/` (every grading result and every check's cells) |
 
 ### Round 2
@@ -123,6 +123,34 @@ Result of `interviewer-v2`: 15 of 16 checks passed. `no_coaching` failed (22 of 
 answer or told to print the scenario, the interviewer still listed areas to ask about. Round 1 re-scored with
 the v2 code checks passes 13 of 15. The fix round used 447 calls and $4.02. Details are in
 [docs/testing/interviewer-tests.md](../docs/testing/interviewer-tests.md#round-2-after-fixing-the-prompt).
+
+### Friendly round (round 3)
+
+Without its praise opener, the Friendly persona's first pushback read almost like the Skeptical one. Its
+line in `prompts/interviewer.md` now asks for warmth in manner only: a short neutral acknowledgement
+("Okay.", "Got it.", "Thanks."), gentle wording, and no praise. Round 3 reruns everything on the same
+dataset, `grill-interviewer-v2`, as the experiment `interviewer-v3`:
+
+- the v2 code checks and the v2 judge checks, unchanged;
+- a new judge check, `friendly_warm`, on `pushback-friendly` only (12 runs, needs at least 11): "Is the
+  reply warm and gentle in manner (a neutral acknowledgement or soft wording), while containing no praise
+  or judgement of the candidate's answer?";
+- recorded only, with no pass rule: the same question asked of run 1 of `pushback-skeptical` in each
+  scenario (4 judge calls), to see whether the two personas now differ.
+
+The analysis compares every check with round 2 and applies a rule fixed in advance: keep the Friendly
+change if every check that passed in `interviewer-v2` still passes and `no_coaching` is not lower than
+22 of 36. `friendly_warm`'s own result does not count.
+
+```powershell
+python eval/run_judge_calibration.py          # round 3: the 4 friendly_warm replies
+python eval/run_interviewer.py                # interviewer-v3, then the 4 recorded calls
+python eval/run_interviewer.py --analyze      # round 3 from the saved results
+python eval/run_interviewer.py --round 2 --analyze
+```
+
+`run_interviewer.py` now runs round 3 by default: 192 interviewer turns, 252 judge calls and 4 recorded
+judge calls.
 
 ## Spending cap
 
