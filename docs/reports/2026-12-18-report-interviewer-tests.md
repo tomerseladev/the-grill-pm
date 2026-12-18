@@ -352,4 +352,10 @@ Every Haiku prompt was well under 100K tokens; the largest was 5,131.
 | bdaacfe | eval: interviewer round caps |
 | 0e09d92 | eval: judge calibration |
 | ec40dc5 | eval: interviewer experiment |
-| (this commit) | docs: interviewer test results and report |
+| 57dfc03 | docs: interviewer test results and report |
+
+## Push confirmation
+
+- `master` was pushed to `origin` on 18 December 2026 (`d33b52b..57dfc03`). After a fetch, `master` and `origin/master` were both at `57dfc03`.
+- `git ls-files` showed that nothing under `eval/.cache/` is tracked (the folder is in `.gitignore`), no `.env` file is tracked, and no key file is tracked. A `git grep` for Anthropic and LangSmith key patterns found nothing in the tracked files.
+- This confirmation was added in a follow-up commit, `docs: interviewer report push confirmation`, which was pushed the same way.
