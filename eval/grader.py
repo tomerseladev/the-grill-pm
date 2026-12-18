@@ -21,8 +21,23 @@ os.environ.setdefault("LANGSMITH_TRACING", "true")
 os.environ.setdefault("LANGSMITH_PROJECT", "grill-grader-tests")
 
 import anthropic  # noqa: E402
+import langsmith.env as _ls_env  # noqa: E402
 from langsmith import traceable  # noqa: E402
 from langsmith.wrappers import wrap_anthropic  # noqa: E402
+
+# LangSmith's evaluate() copies git info into experiment metadata, including the last
+# commit's author name and email. Keep personal details out of LangSmith.
+_git_info = _ls_env.get_git_info
+
+
+def _git_info_without_author(remote="origin"):
+    info = dict(_git_info(remote) or {})
+    info.pop("author_name", None)
+    info.pop("author_email", None)
+    return info
+
+
+_ls_env.get_git_info = _git_info_without_author
 
 EVAL = Path(__file__).resolve().parent
 REPO = EVAL.parent
@@ -38,9 +53,10 @@ CALL_CAP = 450
 COST_CAP = 18.0
 # Dollars per million tokens, Opus 5.5.
 PRICES = {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_read": 0.20}
-# Worst case for one call (about 8k input tokens plus a full 16000 output), held back for
-# each call in flight so concurrent calls can never take the total past the cost cap.
-RESERVE_PER_CALL = (8000 * PRICES["input"] + MAX_TOKENS * PRICES["output"]) / 1e6
+# Expected cost of a call before any call has finished; after that, the running average.
+# A call starts only if the spend so far plus this much for it and for each call still in
+# flight stays under the cost cap, so 4 calls at once do not carry the total past it.
+FIRST_CALL_ESTIMATE = 0.10
 RETRIES = 3
 PASSES = 3
 
@@ -146,8 +162,11 @@ def _reserve():
             _stop(u, f"call cap: {CALL_CAP} calls reached")
             _save_usage(u)
             raise BudgetExceeded(u["stopped"]["reason"])
-        if u["cost_usd"] + (_inflight + 1) * RESERVE_PER_CALL > COST_CAP:
-            _stop(u, f"cost cap: ${u['cost_usd']:.2f} spent, the next call could pass ${COST_CAP:.0f}")
+        done = u["calls"] - _inflight
+        per_call = u["cost_usd"] / done if done > 0 and u["cost_usd"] > 0 else FIRST_CALL_ESTIMATE
+        if u["cost_usd"] + (_inflight + 1) * per_call >= COST_CAP:
+            _stop(u, f"cost cap: ${u['cost_usd']:.2f} spent; with the calls in flight the next "
+                     f"call would reach ${COST_CAP:.0f}")
             _save_usage(u)
             raise BudgetExceeded(u["stopped"]["reason"])
         u["calls"] += 1
