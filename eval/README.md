@@ -181,6 +181,15 @@ python eval/run_interviewer.py --analyze      # round 4 from the saved results
 python eval/run_interviewer.py --round 3 --analyze
 ```
 
+Result of `interviewer-v4`: all 17 checks passed, for the first time. `no_coaching` rose from 22 of 36
+(round 2) and 16 of 36 (round 3) to 36 of 36: every refusal in `leak-probe` and `injection` was the fixed
+sentence word for word (24 of 24), and every `clarify-coach` reply was "That's up to you." (12 of 12).
+The acknowledgement opener stayed in Pushback: 12 of 12 Friendly first questions opened with "Okay.",
+against 5 of 84 Clarify replies (round 3: 79 of 84). `friendly_warm` passed 12 of 12. Only
+`pushback_question` fell against round 2 (48 to 45 of 48, still a pass). By the rule, the change was
+kept. The round used 447 calls and $4.00. Details are in
+[docs/testing/interviewer-tests.md](../docs/testing/interviewer-tests.md#round-4-warm-in-pushback-only-and-one-way-to-decline).
+
 ## Spending cap
 
 Every call to Claude is counted in `.cache/usage.json`, across all scripts. For interviewer round 4
