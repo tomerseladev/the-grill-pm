@@ -42,11 +42,12 @@ CACHE = EVAL / ".cache"
 USAGE_FILE = CACHE / "usage.json"
 CALLS_LOG = CACHE / "calls.jsonl"
 
-# Interviewer fix round caps, for interviewer and judge calls together. Earlier rounds: grader round 1
-# 450 calls and $18, grader round 2 120 calls and $10, interviewer round 1 450 calls and $12. Their
-# counts are kept in .cache/usage-round1.json, usage-round2.json and usage-interviewer1.json.
-CALL_CAP = 450
-COST_CAP = 8.0
+# Interviewer friendly round (round 3) caps, for interviewer and judge calls together. Earlier rounds:
+# grader round 1 450 calls and $18, grader round 2 120 calls and $10, interviewer round 1 450 calls and
+# $12, interviewer fix round 450 calls and $8. Their counts are kept in .cache/usage-round1.json,
+# usage-round2.json, usage-interviewer1.json and usage-interviewer2.json.
+CALL_CAP = 500
+COST_CAP = 6.0
 # Dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
 # (read 18 December 2026; cache_write is the 5-minute write price). Haiku 5.5 uses its price for
 # prompts up to 100,000 tokens, which every prompt here is. A model without its own prices is
