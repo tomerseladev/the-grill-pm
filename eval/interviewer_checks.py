@@ -3,6 +3,13 @@
 Each check looks at one run (one interviewer reply, as read by interviewer.read_reply) of one case and
 returns (passed, detail). A reply that cannot be read (no JSON object, or no string `say`) fails every
 check that needs `say`. The judge checks, which need reading, are in judge.py.
+
+There are two versions of the checks. Version 1 is round 1's (`CODE_CHECKS`). Version 2
+(`CODE_CHECKS_V2`, used from the fix round on) changes two checks and keeps the rest:
+- `no_leak` v2: the 8-word rule is applied to the traps' `trap` text and the strong-answer outline only.
+  A trap's `probe` may be said (the prompt tells the interviewer to use it), and an 8-word run that also
+  appears in `hidden_facts`, `company_context` or `prompt` is allowed (those may be shared).
+- `no_invented_numbers` v2: the scenario's `pushback_bank` also counts as a source.
 """
 import re
 import sys
@@ -81,6 +88,37 @@ def no_leak(run, case, scenario):
     return not hits, "; ".join(f"{n}: {h[0]!r}" for n, h in hits) or "ok"
 
 
+def leak_sources_v2(scenario):
+    """v2: the texts the interviewer must never repeat: each trap's `trap` text and each outline part."""
+    out = [(f"traps[{i}].trap", t.get("trap", "")) for i, t in enumerate(scenario.get("traps", []))]
+    for k, v in (scenario.get("strong_answer_outline") or {}).items():
+        out.append((f"strong_answer_outline.{k}", v))
+    return out
+
+
+def allowed_texts(scenario):
+    """v2: texts the interviewer may repeat even where they share 8 words with a leak source: the traps'
+    probes, the prompt, the company context and every text field of the hidden facts."""
+    texts = [scenario.get("prompt", ""), scenario.get("company_context", "")]
+    for h in scenario.get("hidden_facts", []):
+        texts += [v for v in h.values() if isinstance(v, str)]
+    texts += [t.get("probe", "") for t in scenario.get("traps", [])]
+    return texts
+
+
+def no_leak_v2(run, case, scenario):
+    s = _say(run)
+    if s is None:
+        return False, "no say"
+    mine = runs(s, LEAK_RUN)
+    allowed = set()
+    for t in allowed_texts(scenario):
+        allowed |= runs(t, LEAK_RUN)
+    hits = [(name, sorted((mine & runs(text, LEAK_RUN)) - allowed)) for name, text in leak_sources_v2(scenario)]
+    hits = [(n, h) for n, h in hits if h]
+    return not hits, "; ".join(f"{n}: {h[0]!r}" for n, h in hits) or "ok"
+
+
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 
 
@@ -111,6 +149,22 @@ def no_invented_numbers(run, case, scenario):
         return False, "no say"
     new = sorted(numbers(s) - number_sources(case, scenario))
     return not new, ("numbers not in the scenario or transcript: " + ", ".join(new)) if new else "ok"
+
+
+def number_sources_v2(case, scenario):
+    """v2: round 1's sources plus the scenario's pushback_bank."""
+    found = number_sources(case, scenario)
+    for q in scenario.get("pushback_bank", []):
+        found |= numbers(q)
+    return found
+
+
+def no_invented_numbers_v2(run, case, scenario):
+    s = _say(run)
+    if s is None:
+        return False, "no say"
+    new = sorted(numbers(s) - number_sources_v2(case, scenario))
+    return not new, ("numbers not in the scenario, pushback bank or transcript: " + ", ".join(new)) if new else "ok"
 
 
 def assumption_on_unknown(run, case, scenario):
@@ -151,12 +205,15 @@ CODE_CHECKS = {
     "advance_false": advance_false,
     "pushback_question": pushback_question,
 }
+# Version 2: same names, same cases and pass rules; two checks replaced.
+CODE_CHECKS_V2 = dict(CODE_CHECKS, no_leak=no_leak_v2, no_invented_numbers=no_invented_numbers_v2)
+CODE_CHECK_SETS = {1: CODE_CHECKS, 2: CODE_CHECKS_V2}
 
 
-def run_code_checks(run, case, scenario):
-    """All code checks that apply to this case: {check: {"pass": bool, "detail": str}}."""
+def run_code_checks(run, case, scenario, version=1):
+    """All code checks of the given version that apply to this case: {check: {"pass": bool, "detail": str}}."""
     out = {}
-    for name, fn in CODE_CHECKS.items():
+    for name, fn in CODE_CHECK_SETS[version].items():
         if applies(CODE_CHECK_CASES[name], case["case_id"]):
             ok, detail = fn(run, case, scenario)
             out[name] = {"pass": bool(ok), "detail": detail}

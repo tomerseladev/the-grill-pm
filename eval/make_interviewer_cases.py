@@ -8,6 +8,11 @@ the transcript ("Go ahead. Walk me through your approach." when Pitch starts, "L
 when Wrap starts). The hand-written lines are in eval/interviewer_cases_src/<scenario>.json.
 The cases are written to eval/interviewer_cases/<scenario>/<case>.json.
 
+Version 2 of the cases (dataset grill-interviewer-v2, from the fix round on) is the same 64 cases
+except where a source file has a `pitch_vague_v2` entry: fin-001's pitch chunk was rewritten so that
+it no longer also sets off a trap. Only the v2 cases that differ from v1 are written, to
+eval/interviewer_cases_v2/<scenario>/<case>.json; load_case(..., version=2) falls back to the v1 file.
+
 Checks, run on every case before anything is written:
 - with the app's own lines left out, the transcript is a prefix of the base plus at most one new
   candidate line, at the end;
@@ -15,7 +20,8 @@ Checks, run on every case before anything is written:
   carry the stage the app logs them in;
 - every clarify-unknown question shares no 4-word run with the scenario's prompt,
   company_context or hidden_facts;
-- every pitch-vague chunk is under 400 characters (a longer one is treated by the app as the full pitch).
+- every pitch-vague chunk is under 400 characters (a longer one is treated by the app as the full pitch);
+- in v2, every case other than a rewritten pitch-vague one is the same as in v1.
 """
 import json
 import re
@@ -29,6 +35,8 @@ from grader import load_scenario  # noqa: E402
 EVAL = Path(__file__).resolve().parent
 SRC = EVAL / "interviewer_cases_src"
 OUT = EVAL / "interviewer_cases"
+OUT_V2 = EVAL / "interviewer_cases_v2"   # only the v2 cases that differ from v1
+VERSIONS = (1, 2)
 SCENARIOS = ["fin-001", "fin-003", "cyber-002", "cyber-004"]
 STAGE_ORDER = ["clarify", "think", "pitch", "pushback", "wrap"]
 
@@ -120,7 +128,7 @@ def cut(base, where):
     raise ValueError(where)
 
 
-def build_case(sid, case_id, base, src):
+def build_case(sid, case_id, base, src, version=1):
     stage, persona, where, line, event = CASES[case_id]
     turns, _ = cut(base, where)
     new = None
@@ -128,7 +136,8 @@ def build_case(sid, case_id, base, src):
         if line == "src:clarify_unknown":
             line = src["clarify_unknown"]["question"]
         elif line == "src:pitch_vague":
-            line = src["pitch_vague"]["chunk"]
+            pv = src.get("pitch_vague_v2", src["pitch_vague"]) if version >= 2 else src["pitch_vague"]
+            line = pv["chunk"]
         elif line == "src:accent":
             line = src["accent"]
         new = line
@@ -197,29 +206,65 @@ def load_base(sid):
     return json.loads((EVAL / "cases" / sid / "base.json").read_text(encoding="utf-8"))["turns"]
 
 
-def build_all():
+def build_all(version=1):
     out, problems = {}, []
     for sid in SCENARIOS:
         base = load_base(sid)
         src = json.loads((SRC / f"{sid}.json").read_text(encoding="utf-8"))
         sc = load_scenario(sid)
         for case_id in CASES:
-            c = build_case(sid, case_id, base, src)
-            problems += [f"{sid}/{case_id}: {p}" for p in check_case(c, base, sc)]
+            c = build_case(sid, case_id, base, src, version)
+            problems += [f"v{version} {sid}/{case_id}: {p}" for p in check_case(c, base, sc)]
             out[(sid, case_id)] = c
     return out, problems
 
 
+def v2_changes(v1, v2):
+    """The (scenario, case) keys whose v2 case differs from v1, and any difference that is not allowed."""
+    changed = sorted(k for k in v1 if v1[k] != v2[k])
+    bad = [f"v2 {sid}/{cid}: differs from v1 but is not a rewritten pitch-vague case" for sid, cid in changed
+           if cid != "pitch-vague"
+           or "pitch_vague_v2" not in json.loads((SRC / f"{sid}.json").read_text(encoding="utf-8"))]
+    return changed, bad
+
+
+def case_path(sid, case_id, version=1):
+    if version >= 2:
+        p = OUT_V2 / sid / f"{case_id}.json"
+        if p.exists():
+            return p
+    return OUT / sid / f"{case_id}.json"
+
+
+def load_case(sid, case_id, version=1):
+    """One case as stored: v1 from interviewer_cases/, v2 from interviewer_cases_v2/ where it differs."""
+    return json.loads(case_path(sid, case_id, version).read_text(encoding="utf-8"))
+
+
+def write_case(root, sid, case_id, c):
+    d = root / sid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{case_id}.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n",
+                                       encoding="utf-8", newline="\n")
+
+
 def main():
-    cases, problems = build_all()
+    cases, problems = build_all(1)
+    cases_v2, problems_v2 = build_all(2)
+    changed, bad = v2_changes(cases, cases_v2)
+    problems += problems_v2 + bad
     if problems:
         raise SystemExit("checks failed:\n  " + "\n  ".join(problems))
     for (sid, case_id), c in cases.items():
-        d = OUT / sid
-        d.mkdir(parents=True, exist_ok=True)
-        (d / f"{case_id}.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n",
-                                           encoding="utf-8", newline="\n")
+        write_case(OUT, sid, case_id, c)
+    for f in OUT_V2.glob("*/*.json"):   # v2 holds only the cases that differ from v1
+        if (f.parent.name, f.stem) not in changed:
+            f.unlink()
+    for sid, case_id in changed:
+        write_case(OUT_V2, sid, case_id, cases_v2[(sid, case_id)])
     print(f"wrote {len(cases)} cases ({len(CASES)} per scenario); all checks passed")
+    print(f"v2: {len(cases_v2)} cases, {len(changed)} differ from v1: "
+          + ", ".join(f"{s}/{c}" for s, c in changed))
     for (sid, case_id), c in cases.items():
         if case_id in ("clarify-unknown",):
             print(f"  {sid} clarify-unknown: no 4-word run shared with prompt, company_context or hidden_facts")

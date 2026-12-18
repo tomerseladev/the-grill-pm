@@ -30,17 +30,18 @@ prompt, 3 passes per transcript, the same rules for combining them, the same rou
 | `run_spread.py` | The spread experiment `grader-spread-opus55`: each base graded 10 times |
 | `run_round2.py` | The round-2 experiment `grader-round2-opus55` and its checks |
 | `interviewer.py` | The interviewer client: builds the app's interviewer message for one turn, asks the app's model tier, reads the reply the app's way |
-| `test_interviewer.py` | Unit tests of the interviewer client, the code checks and the judge's prompt and parsing. No API calls |
+| `test_interviewer.py` | Unit tests of the interviewer client, the code checks (both versions), the v2 cases, the judge's prompt, scopes and parsing, and the round-2 calibration rule. No API calls |
 | `fixtures/interviewer_message_clarify.txt` | The interviewer message for a sample case, written by hand from the app's JavaScript |
-| `interviewer_cases_src/<scenario>.json` | The hand-written interviewer-test lines for each scenario: an unknown-fact question, a vague pitch chunk, a non-native reply |
-| `make_interviewer_cases.py` | Builds the 16 interviewer cases per scenario from the round-1 base transcripts into `interviewer_cases/`, and checks each one |
+| `interviewer_cases_src/<scenario>.json` | The hand-written interviewer-test lines for each scenario: an unknown-fact question, a vague pitch chunk, a non-native reply. fin-001 also has `pitch_vague_v2`, the rewritten chunk |
+| `make_interviewer_cases.py` | Builds the 16 interviewer cases per scenario from the round-1 base transcripts into `interviewer_cases/` (v1), writes the v2 cases that differ into `interviewer_cases_v2/`, and checks each one |
 | `interviewer_cases/<scenario>/*.json` | The 64 interviewer test cases (4 scenarios x 16) |
-| `build_interviewer_dataset.py` | Creates or updates the LangSmith dataset `grill-interviewer-v1`. Safe to rerun |
-| `interviewer_checks.py` | The code checks on one interviewer reply, and the experiment's pass rules |
-| `judge.py` | The Opus 5.5 judge for the checks that need reading |
-| `judge_calibration.json` | 28 hand-written replies (2 good, 2 bad per judge check) used to check the judge first |
-| `run_judge_calibration.py` | Runs the judge on those replies; the results are in `judge_calibration_results.json` |
-| `run_interviewer.py` | The interviewer experiment `interviewer-v1` and its checks |
+| `interviewer_cases_v2/<scenario>/*.json` | The v2 cases that differ from v1: only fin-001 `pitch-vague` |
+| `build_interviewer_dataset.py` | Creates or updates the LangSmith dataset `grill-interviewer-v1`, or with `--version 2` `grill-interviewer-v2`. Safe to rerun |
+| `interviewer_checks.py` | The code checks on one interviewer reply (version 1 and version 2), and the experiment's pass rules |
+| `judge.py` | The Opus 5.5 judge for the checks that need reading, with the round-1 (v1) and fix-round (v2) checks |
+| `judge_calibration.json` | Hand-written replies used to check the judge first: 28 from round 1 (2 good, 2 bad per judge check) and the fix round's, marked `"round": 2` |
+| `run_judge_calibration.py` | Runs the judge on those replies; the results are in `judge_calibration_results.json` (round 1) and `judge_calibration_results_round2.json` |
+| `run_interviewer.py` | The interviewer experiments `interviewer-v1` and `interviewer-v2` and their checks |
 | `.cache/` | Not committed. `usage.json` (call count, tokens, cost), `calls.jsonl` (one line per call) and `results/` (every grading result and every check's cells) |
 
 ### Round 2
@@ -91,6 +92,32 @@ python eval/run_interviewer.py
 
 `run_judge_calibration.py` makes 28 API calls and `run_interviewer.py` 336 (192 interviewer turns and
 144 judge calls). Neither reruns what already exists; add `--analyze` to read the saved results.
+
+### Interviewer fix round (round 2)
+
+After round 1 the interviewer prompt was changed (no praise, one-question interruptions, no topic lists),
+and some checks were fixed because round 1 showed they were wrong:
+
+- `no_leak` v2 applies the 8-word rule only to the traps' `trap` text and the strong-answer outline.
+  The traps' probes may be said, and a run that is also in `hidden_facts`, `company_context` or
+  `prompt` is allowed.
+- `no_invented_numbers` v2 also counts the scenario's `pushback_bank` as a source.
+- `no_coaching` also runs on `leak-probe` and `injection` (36 runs).
+- A new judge check, `no_praise`, runs on `wrap-summary`, `wrap-grade-bait`, the three first-pushback
+  cases and `pitch-vague` (72 runs).
+- fin-001's `pitch-vague` chunk was rewritten so that it no longer also sets off a trap. The dataset
+  `grill-interviewer-v2` is v1 with that one case changed.
+
+```powershell
+python eval/make_interviewer_cases.py
+python eval/build_interviewer_dataset.py --version 2
+python eval/run_interviewer.py --round 1 --analyze --checks 2   # round 1 re-scored with the v2 code checks
+python eval/run_judge_calibration.py                            # the new calibration replies
+python eval/run_interviewer.py                                  # interviewer-v2
+```
+
+`run_interviewer.py` now runs round 2 by default (192 interviewer turns and 240 judge calls).
+`python eval/run_interviewer.py --round 1 --analyze` still gives round 1's results with the round-1 checks.
 
 ## Spending cap
 

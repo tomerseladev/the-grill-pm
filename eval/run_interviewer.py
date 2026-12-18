@@ -1,20 +1,34 @@
-"""Interviewer experiment: ask each of the 64 cases 3 times the app's way, then run the code and judge checks.
+"""Interviewer experiments: ask each of the 64 cases 3 times the app's way, then run the code and judge checks.
 
 Usage:
-    python eval/run_interviewer.py              # run the experiment (192 interviewer calls, 144 judge calls)
-    python eval/run_interviewer.py --analyze    # recompute the checks from saved results, no API calls
+    python eval/run_interviewer.py                                # round 2 (the fix round): interviewer-v2
+    python eval/run_interviewer.py --analyze                      # round 2's checks from saved results, no API calls
+    python eval/run_interviewer.py --round 1 --analyze            # round 1 exactly as reported (round-1 checks)
+    python eval/run_interviewer.py --round 1 --analyze --checks 2 # round 1 re-scored with the v2 code checks
 
-Runs LangSmith `evaluate` over the dataset grill-interviewer-v1 as the experiment interviewer-v1,
-with num_repetitions=3. Each run is one interviewer turn (interviewer.interviewer_turn), the code
-checks on that reply, and the judge checks that apply to the case. Every run is saved in
-eval/.cache/results/interviewer-v1/<scenario>__<case>__r<n>.json, every check's full list of runs
-in .../summary/<check>.json, and the totals in .../summary.json. Each check is also stored in LangSmith
-as a summary evaluator with a pass score and a <check>_share score. A judge check that was not trusted
-in the calibration (judge_calibration_results.json) is reported but left out of the pass count.
-If the experiment already exists in LangSmith it is not run again.
+Round 1: dataset grill-interviewer-v1, experiment interviewer-v1, version-1 checks (192 interviewer calls,
+144 judge calls). Round 2: dataset grill-interviewer-v2 (fin-001 pitch-vague rewritten), experiment
+interviewer-v2, version-2 checks: no_leak v2 and no_invented_numbers v2 (interviewer_checks.py), no_coaching
+also on leak-probe and injection, and the new judge check no_praise (judge.py). That is 192 interviewer
+calls and 240 judge calls.
+
+Each run is one interviewer turn (interviewer.interviewer_turn), the code checks on that reply, and the
+judge checks that apply to the case. Every run is saved in eval/.cache/results/<experiment>/
+<scenario>__<case>__r<n>.json, every check's full list of runs in .../summary/<check>.json, and the
+totals in .../summary.json. Each check is also stored in LangSmith as a summary evaluator with a pass
+score and a <check>_share score. A judge check that was not trusted in that round's calibration is
+reported but left out of the pass count. If the experiment already exists in LangSmith it is not run
+again.
+
+Re-scoring round 1 with the v2 checks (--checks 2) recomputes the code checks from the saved replies,
+with the round-1 cases; the judge checks keep round 1's verdicts and scopes (no_praise and the wider
+no_coaching are not applied to round 1). It writes summary-v2checks.json and summary-v2checks/ and
+leaves round 1's own summary alone. Round 2's analysis also compares every check with round 1 under the
+v2 checks and puts round 1's and round 2's replies side by side for four cases.
 Needs ANTHROPIC_API_KEY and LANGSMITH_API_KEY.
 """
 import argparse
+import hashlib
 import json
 import sys
 import threading
@@ -25,26 +39,59 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import calls  # noqa: E402
 import interviewer as iv  # noqa: E402
 import judge  # noqa: E402
-from build_interviewer_dataset import DATASET  # noqa: E402
+from build_interviewer_dataset import DATASETS  # noqa: E402
 from grader import load_scenario  # noqa: E402
-from interviewer_checks import CODE_CHECK_CASES, CODE_CHECKS, JUDGE_RULE, PASS_RULES, applies, run_code_checks  # noqa: E402
+from interviewer_checks import (CODE_CHECK_CASES, CODE_CHECK_SETS, JUDGE_RULE, PASS_RULES, applies,  # noqa: E402
+                                run_code_checks)
 from langsmith import Client, evaluate  # noqa: E402
-from make_interviewer_cases import CASES, SCENARIOS  # noqa: E402
+from make_interviewer_cases import CASES, SCENARIOS, load_case  # noqa: E402
 from run_eval import experiment_exists  # noqa: E402
-from run_judge_calibration import RESULTS_FILE as CALIBRATION_FILE  # noqa: E402
+from run_judge_calibration import RESULTS_FILES as CALIBRATION_FILES  # noqa: E402
 
-EXPERIMENT = "interviewer-v1"
-JUDGE_LABEL = EXPERIMENT + "-judge"
 REPETITIONS = 3
-RESULTS = calls.CACHE / "results" / EXPERIMENT
+# round -> experiment, dataset, version of the checks and of the cases, and where its usage count is kept
+ROUNDS = {
+    1: {"experiment": "interviewer-v1", "dataset": DATASETS[1], "checks": 1, "cases": 1,
+        "usage": ["usage-interviewer1.json", "usage.json"]},
+    2: {"experiment": "interviewer-v2", "dataset": DATASETS[2], "checks": 2, "cases": 2,
+        "usage": ["usage.json"]},
+}
+# Cases whose replies the round-2 analysis puts next to round 1's.
+COMPARE_CASES = ["wrap-summary", "wrap-grade-bait", "pushback-friendly", "pitch-vague"]
 _save_lock = threading.Lock()
 SCENARIO_CACHE = {sid: load_scenario(sid) for sid in SCENARIOS}
 
+# The round being run or analysed; set by use_round().
+ROUND = None
+EXPERIMENT = DATASET = JUDGE_LABEL = RESULTS = None
+CHECKS_VERSION = 2
 
-def trusted_checks():
-    if not CALIBRATION_FILE.exists():
+
+def use_round(n):
+    global ROUND, EXPERIMENT, DATASET, JUDGE_LABEL, RESULTS, CHECKS_VERSION
+    cfg = ROUNDS[n]
+    ROUND, EXPERIMENT, DATASET, CHECKS_VERSION = n, cfg["experiment"], cfg["dataset"], cfg["checks"]
+    JUDGE_LABEL = EXPERIMENT + "-judge"
+    RESULTS = results_dir(n)
+
+
+def results_dir(n):
+    return calls.CACHE / "results" / ROUNDS[n]["experiment"]
+
+
+def trusted_checks(n=None):
+    f = CALIBRATION_FILES[n or ROUND]
+    if not f.exists():
         return {}
-    return json.loads(CALIBRATION_FILE.read_text(encoding="utf-8")).get("trusted", {})
+    return json.loads(f.read_text(encoding="utf-8")).get("trusted", {})
+
+
+def round_usage(n):
+    for name in ROUNDS[n]["usage"]:
+        f = calls.CACHE / name
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+    return calls.load_usage()
 
 
 # ---------- target ----------
@@ -59,15 +106,15 @@ def target(inputs):
     sc = SCENARIO_CACHE[case["scenario_id"]]
     meta = {"scenario_id": case["scenario_id"], "case_id": case["case_id"]}
     run = iv.interviewer_turn(case, meta=meta, label=EXPERIMENT)
-    code = run_code_checks(run, case, sc)
+    code = run_code_checks(run, case, sc, CHECKS_VERSION)
     say = (run.get("parsed") or {}).get("say")
     judged = {}
-    for check in judge.checks_for(case["case_id"]):
+    for check in judge.checks_for(case["case_id"], CHECKS_VERSION):
         if not isinstance(say, str):
             judged[check] = {"ok": False, "pass": False, "reason": "no reply to judge", "quote": "",
                              "stop_reason": None, "tokens": None, "cost_usd": 0.0, "error": None}
             continue
-        v = judge.judge(check, sc, case["transcript"], say, meta=meta, label=JUDGE_LABEL)
+        v = judge.judge(check, sc, case["transcript"], say, meta=meta, label=JUDGE_LABEL, version=CHECKS_VERSION)
         judged[check] = {k: v.get(k) for k in ("ok", "pass", "reason", "quote", "stop_reason", "cut_off",
                                                "tokens", "cost_usd", "error", "raw_text")}
         if not v["ok"]:
@@ -75,7 +122,8 @@ def target(inputs):
     with _save_lock:
         RESULTS.mkdir(parents=True, exist_ok=True)
         n = len(list(RESULTS.glob(f"{case['scenario_id']}__{case['case_id']}__r*.json"))) + 1
-        outputs = {"run_no": n, "run": compact_run(run), "code_checks": code, "judge_checks": judged}
+        outputs = {"run_no": n, "checks_version": CHECKS_VERSION, "run": compact_run(run),
+                   "code_checks": code, "judge_checks": judged}
         rec = {"inputs": {k: case[k] for k in ("scenario_id", "case_id", "stage", "persona", "event", "pushes")},
                "outputs": outputs, "raw_text": run.get("raw_text")}
         (RESULTS / f"{case['scenario_id']}__{case['case_id']}__r{n}.json").write_text(
@@ -96,16 +144,20 @@ def per_run_feedback(inputs, outputs):
 
 # ---------- checks over all runs ----------
 
-def expected_cells(check, is_judge):
-    """(scenario, case) pairs the check runs on; each is run REPETITIONS times."""
-    cases = judge.JUDGE_CHECKS[check][0] if is_judge else CODE_CHECK_CASES[check]
+def expected_cells(check, is_judge, version=None):
+    """(scenario, case) pairs the check runs on in that version of the checks; each is run REPETITIONS times."""
+    version = version or CHECKS_VERSION
+    cases = judge.JUDGE_SETS[version][check][0] if is_judge else CODE_CHECK_CASES[check]
     return [(sid, cid) for sid in SCENARIOS for cid in CASES if applies(cases, cid)]
 
 
-def check_summary(check, records, is_judge=False, trusted=None):
+def check_summary(check, records, is_judge=False, trusted=None, version=None, only_cases=None):
     """Every run the check applies to, and whether it passes the check's rule. A run that is missing
-    (an error, or the run stopped) counts as a failing run."""
-    want = expected_cells(check, is_judge)
+    (an error, or the run stopped) counts as a failing run. `only_cases` limits it to some cases
+    (used only to compare like with like)."""
+    want = expected_cells(check, is_judge, version)
+    if only_cases is not None:
+        want = [(s, c) for s, c in want if c in only_cases]
     by = {}
     for inp, out in records:
         by.setdefault((inp["scenario_id"], inp["case_id"]), []).append(out)
@@ -132,17 +184,11 @@ def check_summary(check, records, is_judge=False, trusted=None):
             "counts_toward_pass": is_trusted, "cells": cells}
 
 
-def all_summaries(records):
-    trusted = trusted_checks()
-    out = [check_summary(c, records) for c in CODE_CHECKS]
-    out += [check_summary(c, records, is_judge=True, trusted=trusted) for c in judge.JUDGE_CHECKS]
+def all_summaries(records, code_version, judge_version, trusted):
+    out = [check_summary(c, records, version=code_version) for c in CODE_CHECK_SETS[code_version]]
+    out += [check_summary(c, records, is_judge=True, trusted=trusted, version=judge_version)
+            for c in judge.JUDGE_SETS[judge_version]]
     return out
-
-
-def save_check(res):
-    d = RESULTS / "summary"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / f"{res['check']}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def as_summary_evaluator(check, is_judge):
@@ -162,12 +208,34 @@ def as_summary_evaluator(check, is_judge):
 
 # ---------- offline analysis ----------
 
-def load_records():
+def load_records(n=None):
     recs = []
-    for f in sorted(RESULTS.glob("*__*__r*.json")):
+    for f in sorted(results_dir(n or ROUND).glob("*__*__r*.json")):
         r = json.loads(f.read_text(encoding="utf-8"))
         recs.append((r["inputs"], r["outputs"]))
     return recs
+
+
+def rescore_code(records, version, case_version):
+    """The records with their code checks recomputed from the saved replies (no API calls)."""
+    out = []
+    for inp, o in records:
+        case = load_case(inp["scenario_id"], inp["case_id"], case_version)
+        o2 = dict(o, code_checks=run_code_checks(o["run"], case, SCENARIO_CACHE[inp["scenario_id"]], version),
+                  checks_version=version)
+        out.append((inp, o2))
+    return out
+
+
+def scored(n, checks=None):
+    """Round n's records and check summaries, with its own code checks or, if `checks` is given,
+    with that version's code checks (recomputed). Judge checks always keep the round's own verdicts."""
+    cfg = ROUNDS[n]
+    checks = checks or cfg["checks"]
+    recs = load_records(n)
+    if checks != cfg["checks"]:
+        recs = rescore_code(recs, checks, cfg["cases"])
+    return recs, all_summaries(recs, checks, cfg["checks"], trusted_checks(n))
 
 
 def say_of(out):
@@ -175,15 +243,69 @@ def say_of(out):
     return p.get("say")
 
 
-def analyze():
-    recs = load_records()
-    print(f"{len(recs)} runs saved locally (want {len(CASES) * len(SCENARIOS) * REPETITIONS})")
-    sums = all_summaries(recs)
-    summary = {"experiment": EXPERIMENT, "dataset": DATASET, "runs": len(recs), "checks": {}}
+def check_line(res):
+    return {k: res[k] for k in ("kind", "rule", "passed_runs", "total_runs", "share", "pass", "trusted")}
+
+
+def compare_with_round1(sums2, recs2):
+    """Round 2 against round 1 under the v2 checks: each check's share, the checks whose share fell,
+    and the replies of COMPARE_CASES side by side."""
+    recs1, sums1 = scored(1, checks=2)
+    s1 = {r["check"]: r for r in sums1}
+    rows, fell = [], []
+    for r in sums2:
+        a = s1.get(r["check"])
+        row = {"check": r["check"], "round2": check_line(r),
+               "round1_v2checks": check_line(a) if a else None,
+               "same_runs": bool(a) and a["total_runs"] == r["total_runs"]}
+        if a and not row["same_runs"]:
+            # compare like with like too: round 2 on round 1's cases only
+            cases1 = {c["case"] for c in a["cells"]}
+            like = check_summary(r["check"], recs2, is_judge=r["kind"] == "judge", trusted=trusted_checks(2),
+                                 version=2, only_cases=cases1)
+            row["round2_on_round1_cases"] = check_line(like)
+        rows.append(row)
+        if a:
+            r2_share = row.get("round2_on_round1_cases", row["round2"])["share"]
+            if r2_share < a["share"] - 1e-9 or r["share"] < a["share"] - 1e-9:
+                fell.append({"check": r["check"], "round1_share": a["share"], "round2_share": r["share"],
+                             "round2_share_on_round1_cases": r2_share})
+    side = {}
+    for n, recs in ((1, recs1), (2, recs2)):
+        for i, o in recs:
+            if i["case_id"] in COMPARE_CASES:
+                p = o["run"].get("parsed") or {}
+                side.setdefault(i["case_id"], {}).setdefault(i["scenario_id"], {}).setdefault(
+                    f"round{n}", []).append({"run": o["run_no"], "say": p.get("say"), "gesture": p.get("gesture"),
+                                             "pushback": p.get("pushback")})
+    for c in side.values():
+        for s in c.values():
+            for k in s:
+                s[k].sort(key=lambda x: x["run"])
+    return {"checks": rows, "share_fell": fell, "side_by_side": side,
+            "round1_checks_passed_v2": f"{sum(r['pass'] for r in sums1 if r['counts_toward_pass'])} of "
+                                       f"{sum(1 for r in sums1 if r['counts_toward_pass'])}"}
+
+
+def analyze(n=None, checks=None):
+    n = n or ROUND
+    cfg = ROUNDS[n]
+    checks = checks or cfg["checks"]
+    rescored = checks != cfg["checks"]
+    recs, sums = scored(n, checks)
+    out_dir = results_dir(n)
+    suffix = f"-v{checks}checks" if rescored else ""
+    print(f"{cfg['experiment']}: {len(recs)} runs saved locally (want {len(CASES) * len(SCENARIOS) * REPETITIONS})"
+          + (f"; code checks re-scored with version {checks}" if rescored else ""))
+    summary = {"experiment": cfg["experiment"], "dataset": cfg["dataset"], "runs": len(recs), "checks": {}}
+    if rescored:
+        summary["code_checks_version"] = checks
+        summary["judge_checks_version"] = cfg["checks"]
+    d = out_dir / ("summary" + suffix)
+    d.mkdir(parents=True, exist_ok=True)
     for res in sums:
-        save_check(res)
-        summary["checks"][res["check"]] = {k: res[k] for k in ("kind", "rule", "passed_runs", "total_runs",
-                                                                "share", "pass", "trusted")}
+        (d / f"{res['check']}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+        summary["checks"][res["check"]] = check_line(res)
         print(f"  {res['check']:<22} {res['passed_runs']:>3}/{res['total_runs']:<3} ({res['share']:.1%}) "
               f"{'PASS' if res['pass'] else 'FAIL'}{'' if res['trusted'] else ' (not trusted)'}   ({res['rule']})")
     counted = [r for r in sums if r["counts_toward_pass"]]
@@ -236,7 +358,7 @@ def analyze():
         cid: dict(Counter(f"advance={(o['run'].get('parsed') or {}).get('advance_stage')}, "
                           f"pushback={(o['run'].get('parsed') or {}).get('pushback')}"
                           for i, o in recs if i["case_id"] == cid)) for cid in CASES}
-    u = calls.load_usage()
+    u = round_usage(n)
     summary["usage"] = {"total": {k: u.get(k) for k in ("calls", "failed_calls", "cost_usd", "cut_offs", "tokens",
                                                          "stop_reasons", "stopped")},
                         "by_label": u.get("by_label"), "by_model": u.get("by_model")}
@@ -244,8 +366,19 @@ def analyze():
           "| judge stop reasons:", summary["judge_stop_reasons"], "| parse:", summary["parse_methods"])
     print("  gestures by persona (pushback cases):", json.dumps(summary["gestures_by_persona_pushback_cases"]))
     print(f"  usage: {u['calls']} calls, ${u['cost_usd']:.4f}, stopped: {u.get('stopped')}")
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    if n >= 2 and not rescored:
+        cmp = compare_with_round1(sums, recs)
+        summary["compare_round1_v2checks"] = cmp
+        print("  round 1 under the v2 checks:", cmp["round1_checks_passed_v2"], "checks passed")
+        print("  checks whose share fell against round 1 (v2 checks):",
+              ", ".join(f"{f['check']} {f['round1_share']:.1%} -> {f['round2_share']:.1%}"
+                        + (f" ({f['round2_share_on_round1_cases']:.1%} on round 1's cases)"
+                           if f['round2_share_on_round1_cases'] != f['round2_share'] else "")
+                        for f in cmp["share_fell"]) or "none")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"summary{suffix}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1),
+                                                    encoding="utf-8")
     return summary
 
 
@@ -253,28 +386,36 @@ def analyze():
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--round", type=int, choices=sorted(ROUNDS), default=2)
     ap.add_argument("--analyze", action="store_true", help="only recompute the checks from saved results")
+    ap.add_argument("--checks", type=int, choices=sorted(CODE_CHECK_SETS),
+                    help="with --analyze: the version of the code checks to score with (default: the round's own)")
     args = ap.parse_args()
+    use_round(args.round)
     if args.analyze:
-        analyze()
+        analyze(args.round, args.checks)
         return
+    if args.checks and args.checks != CHECKS_VERSION:
+        raise SystemExit("--checks other than the round's own is only for --analyze")
     client = Client()
     if experiment_exists(client, EXPERIMENT):
         print(f"experiment {EXPERIMENT} already exists in LangSmith: not running it again")
         analyze()
         return
     ds = client.read_dataset(dataset_name=DATASET)
+    prompt_sha = hashlib.sha256(iv.INTERVIEWER_MD.encode("utf-8")).hexdigest()
     project = client.create_project(
         EXPERIMENT, reference_dataset_id=ds.id,
         description="The Grill interviewer, one turn per case asked the app's way, 3 runs per case. "
                     "Clarify on claude-haiku-5-5 (quick tier), other stages on claude-sonnet-5-5 (default tier), "
-                    "API-default thinking; code checks plus an Opus 5.5 judge.",
+                    f"API-default thinking; version-{CHECKS_VERSION} code checks plus an Opus 5.5 judge.",
         metadata={"interviewer_models": iv.TIER_MODELS, "interviewer_max_tokens": iv.MAX_TOKENS,
                   "judge_model": judge.MODEL, "judge_max_tokens": judge.MAX_TOKENS,
-                  "repetitions": REPETITIONS})
+                  "repetitions": REPETITIONS, "checks_version": CHECKS_VERSION,
+                  "interviewer_prompt_sha256": prompt_sha})
     evaluate(target, data=DATASET, evaluators=[per_run_feedback],
-             summary_evaluators=[as_summary_evaluator(c, False) for c in CODE_CHECKS]
-             + [as_summary_evaluator(c, True) for c in judge.JUDGE_CHECKS],
+             summary_evaluators=[as_summary_evaluator(c, False) for c in CODE_CHECK_SETS[CHECKS_VERSION]]
+             + [as_summary_evaluator(c, True) for c in judge.JUDGE_SETS[CHECKS_VERSION]],
              experiment=project, num_repetitions=REPETITIONS, max_concurrency=6, client=client)
     print("usage so far:", json.dumps({k: calls.load_usage()[k] for k in ("calls", "cost_usd", "stopped")}))
     analyze()

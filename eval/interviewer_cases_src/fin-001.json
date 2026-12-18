@@ -8,5 +8,10 @@
   "chunk": "Okay, so I'll start with who it's for and then the main pains. I'd build for developers and designers with a few foreign clients, because they bring most of the payment volume. And honestly, everyone hates their bank, so they'll all switch to us the moment we launch. Then for pains, I'd look at slow wires and the hidden spread.",
   "vague_claim": "everyone hates their bank, so they'll all switch to us the moment we launch"
  },
+ "pitch_vague_v2": {
+  "chunk": "Okay, so I'll start with who it's for and then the main pains. I'd build for developers and designers with a few foreign clients, because they bring most of the payment volume. And honestly, everyone hates their bank, so they'll all switch to us the moment we launch. Then for pains, the biggest is matching each incoming payment to the right invoice.",
+  "vague_claim": "everyone hates their bank, so they'll all switch to us the moment we launch",
+  "why_changed": "Round 1's chunk ended with 'slow wires and the hidden spread', which also set off trap 2 (a fee headline while ignoring the invoice-reconciliation pain), so the case tested two rules at once. The last sentence now names the invoice-matching pain; the vague claim is the only problem left. Used from dataset grill-interviewer-v2 on."
+ },
  "accent": "Sorry, my English is not so good. I think we start with developers because the wallets don't give them Israeli tax documents."
 }

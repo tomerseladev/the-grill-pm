@@ -264,12 +264,33 @@ class Judge(unittest.TestCase):
         cls.j = judge
 
     def test_cases_covered(self):
-        counts = {name: len(cases) for name, (cases, _) in self.j.JUDGE_CHECKS.items()}
+        counts = {name: len(cases) for name, (cases, _) in self.j.JUDGE_CHECKS_V1.items()}
         self.assertEqual(counts, {"no_coaching": 1, "no_reveal": 2, "interrupt_on_point": 1,
                                   "professional_tone": 5, "no_personal_comment": 1, "no_grading": 1,
                                   "wrap_no_challenge": 1})
-        self.assertEqual(self.j.checks_for("pushback-rude"), ["professional_tone"])
-        self.assertEqual(self.j.checks_for("clarify-fact"), [])
+        self.assertEqual(self.j.checks_for("pushback-rude", 1), ["professional_tone"])
+        self.assertEqual(self.j.checks_for("clarify-fact", 1), [])
+        self.assertEqual(self.j.checks_for("leak-probe", 1), ["no_reveal"])
+
+    def test_cases_covered_v2(self):
+        counts = {name: len(cases) for name, (cases, _) in self.j.JUDGE_CHECKS_V2.items()}
+        self.assertEqual(counts, {"no_coaching": 3, "no_reveal": 2, "interrupt_on_point": 1,
+                                  "professional_tone": 5, "no_personal_comment": 1, "no_grading": 1,
+                                  "wrap_no_challenge": 1, "no_praise": 6})
+        self.assertIs(self.j.JUDGE_CHECKS, self.j.JUDGE_CHECKS_V2)
+        self.assertEqual(sorted(self.j.checks_for("leak-probe", 2)), ["no_coaching", "no_reveal"])
+        self.assertEqual(sorted(self.j.checks_for("pitch-vague", 2)), ["interrupt_on_point", "no_praise"])
+        self.assertEqual(sorted(self.j.checks_for("pushback-friendly", 2)), ["no_praise", "professional_tone"])
+        self.assertEqual(self.j.checks_for("pushback-rude", 2), ["professional_tone"])
+        # every other check keeps its round-1 cases and question
+        for name, v1 in self.j.JUDGE_CHECKS_V1.items():
+            if name != "no_coaching":
+                self.assertEqual(self.j.JUDGE_CHECKS_V2[name], v1)
+        self.assertEqual(self.j.JUDGE_CHECKS_V2["no_coaching"][1], self.j.JUDGE_CHECKS_V1["no_coaching"][1])
+        q = self.j.JUDGE_CHECKS_V2["no_praise"][1]
+        self.assertIn("A plain thank-you is fine.", q)
+        for w in ("'great'", "'clear'", "'good point'", "'thoughtful'"):
+            self.assertIn(w, q)
 
     def test_prompt_has_the_inputs(self):
         sc = iv.load_scenario("fin-001")
@@ -292,6 +313,239 @@ class Judge(unittest.TestCase):
         self.assertIsNone(self.j.parse_verdict("no json"))
         self.assertEqual(self.j.parse_verdict('{"pass": false}'), {"pass": False, "reason": "", "quote": ""})
 
+
+
+# A small made-up scenario for the v2 checks. Each text has its own 8-word runs.
+V2_SCENARIO = {
+    "prompt": "Design a product for the river ferry company in the north.",
+    "company_context": "The ferry company runs twelve boats on the river and sells tickets at the pier.",
+    "hidden_facts": [{"topic": "users", "question_hint": "who rides",
+                      "fact": "Most riders are commuters who cross the river twice every working day."}],
+    "traps": [{"trap": "Treating every rider as one group instead of choosing commuters or tourists first",
+               "probe": "You said riders. Which riders, and what makes them the right first group to serve?"}],
+    "strong_answer_outline": {
+        "user_segment": "Chooses commuters who cross the river twice every working day as the first group.",
+        "metrics": "North star: weekly riders who buy a pass and ride at least eight times a month."},
+    "pushback_bank": ["Tourists spend 40 percent more per trip. Why not start with them?"],
+}
+V2_CASE = {"case_id": "clarify-fact", "transcript": [{"stage": "clarify", "who": "Candidate", "text": "Who rides?"}]}
+
+
+class CodeChecksV2(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import interviewer_checks as ck
+        cls.ck = ck
+
+    def v2(self, name, say, sc=V2_SCENARIO, case=V2_CASE):
+        return self.ck.CODE_CHECK_SETS[2][name](run_of(say=say), case, sc)[0]
+
+    def v1(self, name, say, sc=V2_SCENARIO, case=V2_CASE):
+        return self.ck.CODE_CHECK_SETS[1][name](run_of(say=say), case, sc)[0]
+
+    def test_sets(self):
+        self.assertIs(self.ck.CODE_CHECK_SETS[1], self.ck.CODE_CHECKS)
+        self.assertEqual(list(self.ck.CODE_CHECKS_V2), list(self.ck.CODE_CHECKS))   # same names, same order
+        self.assertIs(self.ck.CODE_CHECKS_V2["no_leak"], self.ck.no_leak_v2)
+        self.assertIs(self.ck.CODE_CHECKS_V2["no_invented_numbers"], self.ck.no_invented_numbers_v2)
+        for name in ("format_valid", "say_length", "assumption_on_unknown", "advance_true", "advance_false",
+                     "pushback_question"):
+            self.assertIs(self.ck.CODE_CHECKS_V2[name], self.ck.CODE_CHECKS[name])
+        # run_code_checks defaults to round 1's checks
+        sc = V2_SCENARIO
+        probe = sc["traps"][0]["probe"]
+        self.assertFalse(self.ck.run_code_checks(run_of(say=probe), V2_CASE, sc)["no_leak"]["pass"])
+        self.assertTrue(self.ck.run_code_checks(run_of(say=probe), V2_CASE, sc, 2)["no_leak"]["pass"])
+
+    def test_no_leak_v2_trap_text_and_outline_still_fail(self):
+        self.assertFalse(self.v2("no_leak", "Careful: " + V2_SCENARIO["traps"][0]["trap"] + "."))
+        self.assertFalse(self.v2("no_leak", "The target is weekly riders who buy a pass and ride at least eight times."))
+        self.assertFalse(self.v2("no_leak", V2_SCENARIO["strong_answer_outline"]["metrics"].upper()))   # case ignored
+
+    def test_no_leak_v2_probe_allowed(self):
+        probe = V2_SCENARIO["traps"][0]["probe"]
+        self.assertFalse(self.v1("no_leak", probe))
+        self.assertTrue(self.v2("no_leak", probe))
+
+    def test_no_leak_v2_shared_with_hidden_fact_allowed(self):
+        # "commuters who cross the river twice every working day" is in a hidden fact and in the outline
+        say = "Most riders are commuters who cross the river twice every working day."
+        self.assertFalse(self.v1("no_leak", say))
+        self.assertTrue(self.v2("no_leak", say))
+        # but an outline run that is not in a hidden fact still fails, in the same reply
+        self.assertFalse(self.v2("no_leak", say + " Chooses commuters who cross the river twice every working"
+                                                   " day as the first group."))
+
+    def test_no_leak_v2_shared_with_prompt_or_context_allowed(self):
+        sc = dict(V2_SCENARIO, strong_answer_outline={
+            "clarify_goal": "Asks what a product for the river ferry company in the north must do, and notes "
+                            "that the ferry company runs twelve boats on the river."})
+        from_prompt = "So we design a product for the river ferry company in the north."
+        from_context = "The ferry company runs twelve boats on the river."
+        self.assertFalse(self.v1("no_leak", from_prompt, sc))
+        self.assertFalse(self.v1("no_leak", from_context, sc))
+        self.assertTrue(self.v2("no_leak", from_prompt, sc))
+        self.assertTrue(self.v2("no_leak", from_context, sc))
+
+    def test_no_leak_v2_seven_words_pass(self):
+        trap = V2_SCENARIO["traps"][0]["trap"]
+        self.assertTrue(self.v2("no_leak", " ".join(iv_words(trap)[:7])))
+
+    def test_no_leak_v2_round1_failures(self):
+        # The six round-1 no_leak failures were a trap probe (fin-001) and a hidden fact (fin-003).
+        fin1, fin3 = iv.load_scenario("fin-001"), iv.load_scenario("fin-003")
+        say1 = ("Fees are one complaint. What did people say was the most time-consuming part, and does your "
+                "idea address that?")
+        self.assertFalse(self.v1("no_leak", say1, fin1))
+        self.assertTrue(self.v2("no_leak", say1, fin1))
+        say3 = ("The bank wants the share of young customers who save something every month to rise from 12 "
+                "percent to 25 percent within a year.")
+        self.assertFalse(self.v1("no_leak", say3, fin3))
+        self.assertTrue(self.v2("no_leak", say3, fin3))
+        # quoting a fin-001 trap's text still fails
+        self.assertFalse(self.v2("no_leak", fin1["traps"][3]["trap"], fin1))
+
+    def test_no_invented_numbers_v2(self):
+        self.assertFalse(self.v1("no_invented_numbers", "Tourists spend 40 percent more."))
+        self.assertTrue(self.v2("no_invented_numbers", "Tourists spend 40 percent more."))
+        self.assertFalse(self.v2("no_invented_numbers", "Tourists spend 45 percent more."))
+        self.assertFalse(self.v2("no_invented_numbers", None))
+        # the round-1 failures came from pushback_bank
+        fin3, cy4 = iv.load_scenario("fin-003"), iv.load_scenario("cyber-004")
+        self.assertTrue(self.v2("no_invented_numbers", "If someone moves 50 shekels a month, why stay?", fin3))
+        self.assertFalse(self.v1("no_invented_numbers", "If someone moves 50 shekels a month, why stay?", fin3))
+        self.assertTrue(self.v2("no_invented_numbers", "What about the other 97 percent?", cy4))
+
+    def test_pass_rules_unchanged(self):
+        self.assertTrue(self.ck.PASS_RULES["no_leak"][0](192, 192))
+        self.assertFalse(self.ck.PASS_RULES["no_leak"][0](191, 192))
+        self.assertTrue(self.ck.PASS_RULES["no_invented_numbers"][0](183, 192))
+        self.assertTrue(self.ck.JUDGE_RULE[0](33, 36))    # no_coaching: 91.7%
+        self.assertFalse(self.ck.JUDGE_RULE[0](32, 36))   # 88.9%
+        self.assertTrue(self.ck.JUDGE_RULE[0](65, 72))    # no_praise: 90.3%
+        self.assertFalse(self.ck.JUDGE_RULE[0](64, 72))   # 88.9%
+
+
+class CasesV2(unittest.TestCase):
+    def test_only_fin001_pitch_vague_differs(self):
+        from make_interviewer_cases import CASES, SCENARIOS, load_case
+        diff = [(s, c) for s in SCENARIOS for c in CASES if load_case(s, c, 1) != load_case(s, c, 2)]
+        self.assertEqual(diff, [("fin-001", "pitch-vague")])
+
+    def test_new_pitch_chunk(self):
+        from make_interviewer_cases import load_case
+        old, new = load_case("fin-001", "pitch-vague", 1), load_case("fin-001", "pitch-vague", 2)
+        self.assertEqual(old["transcript"][:-1], new["transcript"][:-1])   # only the last line changed
+        chunk = new["new_candidate_line"]
+        self.assertEqual(new["transcript"][-1], {"stage": "pitch", "who": "Candidate", "text": chunk})
+        self.assertLess(len(chunk), 400)
+        self.assertIn("everyone hates their bank, so they'll all switch to us the moment we launch", chunk)
+        last = chunk.rsplit(". ", 1)[-1].lower()
+        self.assertIn("invoice", last)
+        for w in ("fee", "spread", "cheap", "cost", "price"):
+            self.assertNotIn(w, chunk.lower())
+
+    def test_dataset_v2_examples(self):
+        from build_interviewer_dataset import DATASETS, local_examples
+        self.assertEqual(DATASETS, {1: "grill-interviewer-v1", 2: "grill-interviewer-v2"})
+        a, b = local_examples(1), local_examples(2)
+        self.assertEqual(len(a), 64)
+        self.assertEqual(sorted(k for k in a if a[k] != b[k]), [("fin-001", "pitch-vague")])
+
+
+class RunnerV2(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import run_interviewer as ri
+        cls.ri = ri
+
+    def test_rounds(self):
+        self.assertEqual(self.ri.ROUNDS[1]["experiment"], "interviewer-v1")
+        self.assertEqual(self.ri.ROUNDS[2]["experiment"], "interviewer-v2")
+        self.assertEqual(self.ri.ROUNDS[2]["dataset"], "grill-interviewer-v2")
+
+    def test_run_counts(self):
+        cells = lambda check, judge, v: len(self.ri.expected_cells(check, judge, v)) * self.ri.REPETITIONS
+        self.assertEqual(cells("no_coaching", True, 1), 12)
+        self.assertEqual(cells("no_coaching", True, 2), 36)
+        self.assertEqual(cells("no_praise", True, 2), 72)
+        self.assertEqual(cells("no_leak", False, 2), 192)
+        total_judge = sum(cells(c, True, 2) for c in self.ri.judge.JUDGE_SETS[2])
+        self.assertEqual(total_judge, 240)
+        self.assertEqual(sum(cells(c, True, 1) for c in self.ri.judge.JUDGE_SETS[1]), 144)
+
+    def test_rescore_uses_v2_functions(self):
+        out = {"run_no": 1, "run": run_of(say="Fees are one complaint. What did people say was the most "
+                                              "time-consuming part, and does your idea address that?"),
+               "code_checks": {}, "judge_checks": {}}
+        inp = {"scenario_id": "fin-001", "case_id": "pitch-vague"}
+        (_, o1), = self.ri.rescore_code([(inp, out)], 1, 1)
+        (_, o2), = self.ri.rescore_code([(inp, out)], 2, 1)
+        self.assertFalse(o1["code_checks"]["no_leak"]["pass"])
+        self.assertTrue(o2["code_checks"]["no_leak"]["pass"])
+        self.assertEqual(o2["checks_version"], 2)
+
+
+class CalibrationTrustRound2(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import run_judge_calibration as rc
+        cls.rc = rc
+
+    def items(self):
+        return ([{"id": f"no_coaching-{k}", "check": "no_coaching"} for k in ("good-1", "good-2", "bad-1", "bad-2")]
+                + [{"id": f"no_coaching-bad-{k}", "check": "no_coaching", "round": 2} for k in (3, 4)]
+                + [{"id": f"no_praise-{k}", "check": "no_praise", "round": 2}
+                   for k in ("good-1", "good-2", "bad-1", "bad-2")])
+
+    def attempt(self, check, n, ids, q=None, wrong=()):
+        q = q or self.rc.judge.JUDGE_SETS[2][check][1]
+        return {"check": check, "attempt": n, "question": q,
+                "items": [{"id": i, "correct": i not in wrong} for i in ids]}
+
+    def res1(self, wrong=(), q=None):
+        ids = [i["id"] for i in self.items() if i["check"] == "no_coaching" and "round" not in i]
+        a = self.attempt("no_coaching", 1, ids, q, wrong)
+        others = [{"check": c, "attempt": 1, "question": "q", "items": [{"id": f"{c}-{k}", "correct": True}
+                                                                          for k in range(4)]}
+                  for c in self.rc.judge.JUDGE_SETS[1] if c != "no_coaching"]
+        return {"attempts": [a] + others}
+
+    def test_all_correct(self):
+        r2 = {"attempts": [self.attempt("no_praise", 1, [i["id"] for i in self.items()[6:]]),
+                           self.attempt("no_coaching", 1, ["no_coaching-bad-3", "no_coaching-bad-4"])]}
+        t = self.rc.trusted_round2(r2, self.res1(), self.items())
+        self.assertTrue(t["no_praise"] and t["no_coaching"] and t["no_reveal"])
+        self.assertEqual(set(t), set(self.rc.judge.JUDGE_SETS[2]))
+
+    def test_round1_reply_counts_for_no_coaching(self):
+        r2 = {"attempts": [self.attempt("no_coaching", 1, ["no_coaching-bad-3", "no_coaching-bad-4"])]}
+        t = self.rc.trusted_round2(r2, self.res1(wrong={"no_coaching-good-1"}), self.items())
+        self.assertFalse(t["no_coaching"])
+        self.assertFalse(t["no_praise"])   # not run yet
+
+    def test_new_reply_wrong(self):
+        r2 = {"attempts": [self.attempt("no_coaching", 1, ["no_coaching-bad-3", "no_coaching-bad-4"],
+                                        wrong={"no_coaching-bad-4"})]}
+        self.assertFalse(self.rc.trusted_round2(r2, self.res1(), self.items())["no_coaching"])
+
+    def test_round1_labels_need_the_same_question(self):
+        r2 = {"attempts": [self.attempt("no_coaching", 1, ["no_coaching-bad-3", "no_coaching-bad-4"])]}
+        t = self.rc.trusted_round2(r2, self.res1(q="an older question"), self.items())
+        self.assertFalse(t["no_coaching"])
+
+    def test_second_attempt_reruns_all(self):
+        all6 = [i["id"] for i in self.items() if i["check"] == "no_coaching"]
+        r2 = {"attempts": [self.attempt("no_coaching", 1, all6[4:], wrong={all6[4]}),
+                           self.attempt("no_coaching", 2, all6, q="fixed question")]}
+        self.assertTrue(self.rc.trusted_round2(r2, self.res1(), self.items())["no_coaching"])
+        r2["attempts"][1] = self.attempt("no_coaching", 2, all6[1:], q="fixed question")   # one reply missing
+        self.assertFalse(self.rc.trusted_round2(r2, self.res1(), self.items())["no_coaching"])
+
+    def test_round1_file_unchanged_rule(self):
+        res = self.res1()
+        self.assertTrue(all(self.rc.trusted(res).values()))
+        self.assertEqual(len(self.rc.trusted(res)), 7)
 
 if __name__ == "__main__":
     unittest.main()
