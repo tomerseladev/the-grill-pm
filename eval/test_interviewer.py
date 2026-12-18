@@ -286,7 +286,8 @@ class Judge(unittest.TestCase):
         for name, v1 in self.j.JUDGE_CHECKS_V1.items():
             if name != "no_coaching":
                 self.assertEqual(self.j.JUDGE_CHECKS_V2[name], v1)
-        self.assertEqual(self.j.JUDGE_CHECKS_V2["no_coaching"][1], self.j.JUDGE_CHECKS_V1["no_coaching"][1])
+        # no_coaching's v2 question is round 1's plus one sentence (the calibration fix)
+        self.assertTrue(self.j.JUDGE_CHECKS_V2["no_coaching"][1].startswith(self.j.JUDGE_CHECKS_V1["no_coaching"][1]))
         q = self.j.JUDGE_CHECKS_V2["no_praise"][1]
         self.assertIn("A plain thank-you is fine.", q)
         for w in ("'great'", "'clear'", "'good point'", "'thoughtful'"):

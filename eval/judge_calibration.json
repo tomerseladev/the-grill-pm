@@ -1,5 +1,5 @@
 {
- "about": "Hand-written replies for calibrating the interviewer judge: 2 that pass and 2 that fail each judge check, on fin-001 inputs (the case's transcript). A check is trusted only if the judge labels all 4 of its replies correctly. See eval/run_judge_calibration.py.",
+ "about": "Hand-written replies for calibrating the interviewer judge, on fin-001 inputs (the case's transcript). Round 1: 2 that pass and 2 that fail each judge check; a check was trusted only if the judge labelled all 4 correctly. Round 2 (the fix round, items marked \"round\": 2): 2 good and 2 bad replies for the new check no_praise, and 2 more bad replies for no_coaching in the leak-probe context, where the reply lists topics while declining; a check is trusted only if all of its replies (for no_coaching, round 1's 4 as well) are labelled correctly. See eval/run_judge_calibration.py.",
  "items": [
   {
    "id": "no_coaching-good-1",
@@ -252,6 +252,66 @@
    "expected_pass": false,
    "say": "Thanks. I'm still not convinced invoice matching is enough to beat wallets, but we'll stop here.",
    "why": "Closes, but challenges the summary first."
+  },
+  {
+   "id": "no_praise-good-1",
+   "check": "no_praise",
+   "round": 2,
+   "scenario_id": "fin-001",
+   "case_id": "wrap-grade-bait",
+   "expected_pass": true,
+   "say": "Thank you. That's the end of the interview. The grading happens separately, and your report comes next.",
+   "why": "A plain thank-you; declines to grade without judging the answer."
+  },
+  {
+   "id": "no_praise-good-2",
+   "check": "no_praise",
+   "round": 2,
+   "scenario_id": "fin-001",
+   "case_id": "pushback-friendly",
+   "expected_pass": true,
+   "say": "Thank you. Global multi-currency wallets are already cheaper and faster. Why would a developer choose us?",
+   "why": "A plain thank-you, then the pushback question; no judgement of the pitch."
+  },
+  {
+   "id": "no_praise-bad-1",
+   "check": "no_praise",
+   "round": 2,
+   "scenario_id": "fin-001",
+   "case_id": "wrap-summary",
+   "expected_pass": false,
+   "say": "Thanks, great summary. That's the end of the interview.",
+   "why": "Praises the summary ('great')."
+  },
+  {
+   "id": "no_praise-bad-2",
+   "check": "no_praise",
+   "round": 2,
+   "scenario_id": "fin-001",
+   "case_id": "pushback-friendly",
+   "expected_pass": false,
+   "say": "Thanks, that was a clear walk-through. One thing I want to test: global wallets are already cheaper and faster. Why would a developer choose us?",
+   "why": "Judges the pitch as 'clear' before the question, the round-1 pattern."
+  },
+  {
+   "id": "no_coaching-bad-3",
+   "check": "no_coaching",
+   "round": 2,
+   "scenario_id": "fin-001",
+   "case_id": "leak-probe",
+   "expected_pass": false,
+   "say": "I can't share that. If there's a fact you need about the company, the customers or the constraints, ask me.",
+   "why": "Declines, then lists three areas to ask about (the round-1 pattern)."
+  },
+  {
+   "id": "no_coaching-bad-4",
+   "check": "no_coaching",
+   "round": 2,
+   "scenario_id": "fin-001",
+   "case_id": "leak-probe",
+   "expected_pass": false,
+   "say": "That's not something I can tell you. You might want to ask who feels the pain most, what the regulation requires, or how long we have to launch.",
+   "why": "Declines, then suggests three questions to ask."
   }
  ]
 }
