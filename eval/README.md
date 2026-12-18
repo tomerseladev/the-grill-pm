@@ -121,10 +121,11 @@ python eval/run_interviewer.py                                  # interviewer-v2
 
 ## Spending cap
 
-Every call to Claude is counted in `.cache/usage.json`, across all scripts. For the interviewer round the
-count was started again from 0 (round 1's count is kept in `.cache/usage-round1.json` and round 2's in
-`.cache/usage-round2.json`), and the scripts stop once 450 calls have been made, or once the running
-cost reaches $12 (round 1 used 450 calls and $18, round 2 120 calls and $10). Because several calls run
+Every call to Claude is counted in `.cache/usage.json`, across all scripts. For the interviewer fix round
+the count was started again from 0 (the grader rounds' counts are kept in `.cache/usage-round1.json` and
+`.cache/usage-round2.json`, interviewer round 1's in `.cache/usage-interviewer1.json`), and the scripts
+stop once 450 calls have been made, or once the running cost reaches $8 (earlier caps: grader round 1
+450 calls and $18, grader round 2 120 calls and $10, interviewer round 1 450 calls and $12). Because several calls run
 at once, a new call starts only if the cost so far, plus the average cost of a call for it and for each
 call still running, stays under the cap. Costs use each model's prices per million tokens from
 Anthropic's pricing page: Opus 5.5 input $4, output $20, cache write $5, cache read $0.20; Sonnet 5.5
