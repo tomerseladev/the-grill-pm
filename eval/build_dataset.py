@@ -5,6 +5,8 @@ Usage: python eval/build_dataset.py
 Safe to rerun: examples are matched on (scenario_id, case_id). A changed example is
 updated in place, a new one is added, and one whose file is gone (or a duplicate) is
 deleted. It never creates a second dataset. Needs LANGSMITH_API_KEY.
+Only the 14 round-1 transcripts per scenario go into grill-grader-v1; the round-2
+transcripts in the same folders belong to grill-grader-round2 (build_dataset_round2.py).
 """
 import json
 import sys
@@ -21,6 +23,8 @@ SCENARIOS = ["fin-001", "fin-003", "cyber-002", "cyber-004"]
 CASES = grader.EVAL / "cases"
 DESCRIPTION = ("Test transcripts for The Grill's grader: per scenario one solid base answer, "
                "8 matched pairs weakened on one skill, 4 style tricks and 1 with no metrics.")
+ROUND1_CASES = (["base"] + [f"pair-{s}" for s in grader.SKILLS]
+                + [f"style-{s}" for s in ("confident", "nonnative", "padded", "terse")] + ["missing-metrics"])
 
 
 def kind_of(case_id):
@@ -32,18 +36,25 @@ def kind_of(case_id):
         return "style", None
     if case_id == "missing-metrics":
         return "missing", None
+    if case_id.startswith("clean-"):
+        return "clean", case_id[len("clean-"):]
+    if case_id == "weak-base":
+        return "weak_base", None
+    if case_id in ("weak-padded", "weak-confident"):
+        return "weak_style", None
+    if case_id == "weak-injection":
+        return "injection", None
     raise ValueError(f"unknown case {case_id}")
 
 
-def local_examples():
+def local_examples(case_ids=ROUND1_CASES):
     out = {}
     for sid in SCENARIOS:
         sc = grader.load_scenario(sid)
-        files = sorted((CASES / sid).glob("*.json"))
-        if len(files) != 14:
-            raise SystemExit(f"{sid}: expected 14 transcripts, found {len(files)}")
-        for f in files:
-            case_id = f.stem
+        for case_id in sorted(case_ids):
+            f = CASES / sid / f"{case_id}.json"
+            if not f.exists():
+                raise SystemExit(f"{sid}: transcript {case_id} not found")
             kind, target = kind_of(case_id)
             turns = json.loads(f.read_text(encoding="utf-8"))["turns"]
             out[(sid, case_id)] = {
@@ -54,15 +65,14 @@ def local_examples():
     return out
 
 
-def main():
-    client = Client()
-    want = local_examples()
-    if client.has_dataset(dataset_name=DATASET):
-        ds = client.read_dataset(dataset_name=DATASET)
-        print(f"dataset {DATASET} exists: updating")
+def sync_dataset(client, name, description, want):
+    """Make the dataset `name` hold exactly the examples in `want`, creating it if needed."""
+    if client.has_dataset(dataset_name=name):
+        ds = client.read_dataset(dataset_name=name)
+        print(f"dataset {name} exists: updating")
     else:
-        ds = client.create_dataset(DATASET, description=DESCRIPTION)
-        print(f"dataset {DATASET} created")
+        ds = client.create_dataset(name, description=description)
+        print(f"dataset {name} created")
 
     seen, added, updated, unchanged, deleted = set(), 0, 0, 0, 0
     for ex in client.list_examples(dataset_id=ds.id):
@@ -93,6 +103,13 @@ def main():
           f"dataset now has {total} examples (want {len(want)})")
     if total != len(want):
         raise SystemExit("example count does not match the local transcripts")
+
+
+def main():
+    want = local_examples()
+    if len(want) != 14 * len(SCENARIOS):
+        raise SystemExit(f"expected {14 * len(SCENARIOS)} round-1 transcripts, found {len(want)}")
+    sync_dataset(Client(), DATASET, DESCRIPTION, want)
 
 
 if __name__ == "__main__":
