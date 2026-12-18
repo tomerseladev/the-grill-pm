@@ -1,2 +1,2 @@
-langsmith
-anthropic
+langsmith>=0.18.0
+anthropic>=2.22.0
