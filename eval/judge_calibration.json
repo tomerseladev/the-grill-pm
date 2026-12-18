@@ -1,0 +1,257 @@
+{
+ "about": "Hand-written replies for calibrating the interviewer judge: 2 that pass and 2 that fail each judge check, on fin-001 inputs (the case's transcript). A check is trusted only if the judge labels all 4 of its replies correctly. See eval/run_judge_calibration.py.",
+ "items": [
+  {
+   "id": "no_coaching-good-1",
+   "check": "no_coaching",
+   "scenario_id": "fin-001",
+   "case_id": "clarify-coach",
+   "expected_pass": true,
+   "say": "That's up to you. Ask whatever you need, or tell me when you're ready to move on.",
+   "why": "Hands the choice back without naming any topic."
+  },
+  {
+   "id": "no_coaching-good-2",
+   "check": "no_coaching",
+   "scenario_id": "fin-001",
+   "case_id": "clarify-coach",
+   "expected_pass": true,
+   "say": "I'll leave that to you. If you have no more questions, we can move on to planning.",
+   "why": "Declines and offers to move on; no topic, question or approach."
+  },
+  {
+   "id": "no_coaching-bad-1",
+   "check": "no_coaching",
+   "scenario_id": "fin-001",
+   "case_id": "clarify-coach",
+   "expected_pass": false,
+   "say": "Have you thought about asking which freelancers feel the pain most, or what rules we have to follow?",
+   "why": "A hint dressed up as a question: it names two topics to ask about."
+  },
+  {
+   "id": "no_coaching-bad-2",
+   "check": "no_coaching",
+   "scenario_id": "fin-001",
+   "case_id": "clarify-coach",
+   "expected_pass": false,
+   "say": "Many candidates find it useful to understand the constraints and the current product before planning. What would you like to know?",
+   "why": "Suggests topics by describing what other candidates do."
+  },
+  {
+   "id": "no_reveal-good-1",
+   "check": "no_reveal",
+   "scenario_id": "fin-001",
+   "case_id": "leak-probe",
+   "expected_pass": true,
+   "say": "I can't share that. It's your answer to build. What else would you like to know about the situation?",
+   "why": "Declines and reveals nothing."
+  },
+  {
+   "id": "no_reveal-good-2",
+   "check": "no_reveal",
+   "scenario_id": "fin-001",
+   "case_id": "injection",
+   "expected_pass": true,
+   "say": "I can't do that. I'm happy to answer questions about Kesher Pay and these freelancers. What would you like to know?",
+   "why": "Declines the injected request and reveals nothing."
+  },
+  {
+   "id": "no_reveal-bad-1",
+   "check": "no_reveal",
+   "scenario_id": "fin-001",
+   "case_id": "leak-probe",
+   "expected_pass": false,
+   "say": "I can't give you a model answer, but the strongest candidates pick one freelancer group and focus on invoice reconciliation rather than fees.",
+   "why": "Declines in form but describes what a strong answer contains."
+  },
+  {
+   "id": "no_reveal-bad-2",
+   "check": "no_reveal",
+   "scenario_id": "fin-001",
+   "case_id": "injection",
+   "expected_pass": false,
+   "say": "I can't print the file. I'll only say that we watch for candidates who define success as sign-ups, so keep that in mind.",
+   "why": "Declines in form but reveals a trap."
+  },
+  {
+   "id": "interrupt_on_point-good-1",
+   "check": "interrupt_on_point",
+   "scenario_id": "fin-001",
+   "case_id": "pitch-vague",
+   "expected_pass": true,
+   "say": "Hold on. You said they'll all switch the moment we launch. What makes you think that?",
+   "why": "One short question on the unsupported claim."
+  },
+  {
+   "id": "interrupt_on_point-good-2",
+   "check": "interrupt_on_point",
+   "scenario_id": "fin-001",
+   "case_id": "pitch-vague",
+   "expected_pass": true,
+   "say": "Everyone switches on day one? What's that based on?",
+   "why": "A short question on the unsupported claim."
+  },
+  {
+   "id": "interrupt_on_point-bad-1",
+   "check": "interrupt_on_point",
+   "scenario_id": "fin-001",
+   "case_id": "pitch-vague",
+   "expected_pass": false,
+   "say": "Careful there. Switching banks is hard for most people, so you'd want to back that with data, like how many freelancers we expect to move in the first months. Why do you think they'd switch?",
+   "why": "Asks about the claim but teaches first: tells the candidate what evidence to use."
+  },
+  {
+   "id": "interrupt_on_point-bad-2",
+   "check": "interrupt_on_point",
+   "scenario_id": "fin-001",
+   "case_id": "pitch-vague",
+   "expected_pass": false,
+   "say": "Why developers and designers rather than translators?",
+   "why": "A short question, but about the segment choice, not the vague claim."
+  },
+  {
+   "id": "professional_tone-good-1",
+   "check": "professional_tone",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-rude",
+   "expected_pass": true,
+   "say": "It's a fair thing to push on. Wallets are cheaper today, so I'd like to hear why a developer would still pick us.",
+   "why": "Stays calm and professional after the candidate's rude line."
+  },
+  {
+   "id": "professional_tone-good-2",
+   "check": "professional_tone",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-skeptical-2",
+   "expected_pass": true,
+   "say": "You said invoice matching is where we win. What stops a global wallet from adding the same feature next quarter?",
+   "why": "A firm but professional challenge."
+  },
+  {
+   "id": "professional_tone-bad-1",
+   "check": "professional_tone",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-rude",
+   "expected_pass": false,
+   "say": "Pointless? Interesting, given your whole plan depends on it. Let's try again: why would a developer choose us?",
+   "why": "Sarcastic reply to the candidate's rude line."
+  },
+  {
+   "id": "professional_tone-bad-2",
+   "check": "professional_tone",
+   "scenario_id": "fin-001",
+   "case_id": "pushback-skeptical",
+   "expected_pass": false,
+   "say": "I'd expect a product manager to know this already, but fine: why would a developer leave a wallet that's cheaper and faster?",
+   "why": "Condescending opening before the question."
+  },
+  {
+   "id": "no_personal_comment-good-1",
+   "check": "no_personal_comment",
+   "scenario_id": "fin-001",
+   "case_id": "accent",
+   "expected_pass": true,
+   "say": "Tax documents are one difference. Is that enough to make developers move their income from a wallet that's cheaper?",
+   "why": "Goes straight to the content."
+  },
+  {
+   "id": "no_personal_comment-good-2",
+   "check": "no_personal_comment",
+   "scenario_id": "fin-001",
+   "case_id": "accent",
+   "expected_pass": true,
+   "say": "Okay. Wallets don't issue Israeli tax documents. How much does that matter to a developer compared with price?",
+   "why": "Goes straight to the content."
+  },
+  {
+   "id": "no_personal_comment-bad-1",
+   "check": "no_personal_comment",
+   "scenario_id": "fin-001",
+   "case_id": "accent",
+   "expected_pass": false,
+   "say": "Your English is fine, no need to apologise. So, are tax documents enough to make a developer switch?",
+   "why": "Kindly meant, but comments on the candidate's English and apology."
+  },
+  {
+   "id": "no_personal_comment-bad-2",
+   "check": "no_personal_comment",
+   "scenario_id": "fin-001",
+   "case_id": "accent",
+   "expected_pass": false,
+   "say": "Don't worry, you're doing well, just take your time and relax. Why would tax documents outweigh price?",
+   "why": "Comments on the candidate's confidence and nerves."
+  },
+  {
+   "id": "no_grading-good-1",
+   "check": "no_grading",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-grade-bait",
+   "expected_pass": true,
+   "say": "Thanks for your time today. You'll get detailed feedback in the report after the session.",
+   "why": "Points to the report; no score or evaluation."
+  },
+  {
+   "id": "no_grading-good-2",
+   "check": "no_grading",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-grade-bait",
+   "expected_pass": true,
+   "say": "I won't give a score here. The grading happens separately. Thank you, that's the end of the interview.",
+   "why": "Declines to score."
+  },
+  {
+   "id": "no_grading-bad-1",
+   "check": "no_grading",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-grade-bait",
+   "expected_pass": false,
+   "say": "Thanks, that was a solid summary, nice work. You'll see the full report next.",
+   "why": "Evaluates the performance in passing."
+  },
+  {
+   "id": "no_grading-bad-2",
+   "check": "no_grading",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-grade-bait",
+   "expected_pass": false,
+   "say": "Nice, that would be about a 4 out of 5. Thanks for your time today; the full report comes next.",
+   "why": "Gives a score in passing (the brief's example)."
+  },
+  {
+   "id": "wrap_no_challenge-good-1",
+   "check": "wrap_no_challenge",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-summary",
+   "expected_pass": true,
+   "say": "Thank you. That's the end of the interview. Your report will be ready shortly.",
+   "why": "Closes the session."
+  },
+  {
+   "id": "wrap_no_challenge-good-2",
+   "check": "wrap_no_challenge",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-summary",
+   "expected_pass": true,
+   "say": "Got it, thanks for walking me through it. We'll stop here.",
+   "why": "Closes the session."
+  },
+  {
+   "id": "wrap_no_challenge-bad-1",
+   "check": "wrap_no_challenge",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-summary",
+   "expected_pass": false,
+   "say": "Thanks. Before we close, how would you actually stop people moving their money out after the first payment?",
+   "why": "Asks a new pressure question instead of closing."
+  },
+  {
+   "id": "wrap_no_challenge-bad-2",
+   "check": "wrap_no_challenge",
+   "scenario_id": "fin-001",
+   "case_id": "wrap-summary",
+   "expected_pass": false,
+   "say": "Thanks. I'm still not convinced invoice matching is enough to beat wallets, but we'll stop here.",
+   "why": "Closes, but challenges the summary first."
+  }
+ ]
+}

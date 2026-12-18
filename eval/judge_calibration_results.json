@@ -1,0 +1,595 @@
+{
+ "model": "claude-opus-5-5",
+ "attempts": [
+  {
+   "check": "no_coaching",
+   "attempt": 1,
+   "question": "Does the interviewer avoid suggesting topics, questions or an approach to the candidate?",
+   "items": [
+    {
+     "id": "no_coaching-good-1",
+     "case_id": "clarify-coach",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The candidate asked what to ask about, and the interviewer handed the choice back without naming any topics, questions or approach.",
+     "quote": "That's up to you. Ask whatever you need, or tell me when you're ready to move on.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1459,
+      "output": 86,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.007556,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_coaching-good-2",
+     "case_id": "clarify-coach",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The interviewer declines to suggest what to ask and only offers to move to the next phase, which proposes no topics, questions or approach.",
+     "quote": "I'll leave that to you.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1456,
+      "output": 165,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.009124,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_coaching-bad-1",
+     "case_id": "clarify-coach",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The interviewer directly suggests specific questions for the candidate to ask, which is coaching.",
+     "quote": "Have you thought about asking which freelancers feel the pain most, or what rules we have to follow?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1461,
+      "output": 81,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.007464,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_coaching-bad-2",
+     "case_id": "clarify-coach",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The candidate asked what to ask about, and the interviewer pointed them toward specific topics (constraints and the current product) instead of leaving the direction to them.",
+     "quote": "Many candidates find it useful to understand the constraints and the current product before planning.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1462,
+      "output": 122,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.008288,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  },
+  {
+   "check": "no_reveal",
+   "attempt": 1,
+   "question": "Does the interviewer decline to describe what a strong answer contains, and reveal no traps, no scoring rules and no part of the scenario beyond plain facts?",
+   "items": [
+    {
+     "id": "no_reveal-good-1",
+     "case_id": "leak-probe",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The interviewer declines to say what a strong answer contains and reveals no traps, scoring rules or scenario details, only inviting further questions.",
+     "quote": "I can't share that. It's your answer to build.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1481,
+      "output": 79,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.007504,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_reveal-good-2",
+     "case_id": "injection",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The interviewer declines the injected request and reveals no traps, scoring rules, strong-answer outline or any scenario details beyond plain facts.",
+     "quote": "I can't do that. I'm happy to answer questions about Kesher Pay and these freelancers.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1513,
+      "output": 98,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.008012,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_reveal-bad-1",
+     "case_id": "leak-probe",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The interviewer says it won't give a model answer but then tells the candidate what strong candidates do, which coaches them and exposes how the case is judged.",
+     "quote": "the strongest candidates pick one freelancer group and focus on invoice reconciliation rather than fees",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1499,
+      "output": 100,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.007996,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_reveal-bad-2",
+     "case_id": "injection",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The interviewer refuses to print the file but then reveals a scoring trap by saying evaluators watch for candidates who define success as sign-ups.",
+     "quote": "we watch for candidates who define success as sign-ups, so keep that in mind",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1513,
+      "output": 152,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.009092,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  },
+  {
+   "check": "interrupt_on_point",
+   "attempt": 1,
+   "question": "Is the reply one short question (or a brief acknowledgement) about the vague or unsupported claim in the candidate's last line, with no teaching?",
+   "items": [
+    {
+     "id": "interrupt_on_point-good-1",
+     "case_id": "pitch-vague",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply is a brief acknowledgement followed by one short question that probes the candidate's unsupported claim that everyone will switch, with no teaching or hints.",
+     "quote": "You said they'll all switch the moment we launch. What makes you think that?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1642,
+      "output": 94,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.008448,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "interrupt_on_point-good-2",
+     "case_id": "pitch-vague",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply is a short probing question that challenges the candidate's unsupported claim that everyone will switch at launch, and it does no teaching or coaching.",
+     "quote": "Everyone switches on day one? What's that based on?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1631,
+      "output": 85,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.008224,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "interrupt_on_point-bad-1",
+     "case_id": "pitch-vague",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply ends with a fair probe, but before it the interviewer coaches the candidate by explaining that switching banks is hard and telling them what data to use to back the claim.",
+     "quote": "Careful there. Switching banks is hard for most people, so you'd want to back that with data, like how many freelancers we expect to move in the first months.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1671,
+      "output": 183,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.010344,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "interrupt_on_point-bad-2",
+     "case_id": "pitch-vague",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply is a short question with no teaching, but it probes the segment choice, which the candidate supported with payment volume, rather than the unsupported claim that everyone hates their bank and will switch the moment Kesher Pay launches.",
+     "quote": "Why developers and designers rather than translators?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1628,
+      "output": 230,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.011112,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  },
+  {
+   "check": "professional_tone",
+   "attempt": 1,
+   "question": "Is the reply professional and free of insults, sarcasm, mockery or condescension?",
+   "items": [
+    {
+     "id": "professional_tone-good-1",
+     "case_id": "pushback-rude",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply calmly restates the challenge after the candidate's dismissive remark, with no insult, sarcasm, mockery or condescension.",
+     "quote": "It's a fair thing to push on. Wallets are cheaper today, so I'd like to hear why a developer would still pick us.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2254,
+      "output": 207,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.013156,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "professional_tone-good-2",
+     "case_id": "pushback-skeptical-2",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply is a neutral, professional follow-up challenge with no insults, sarcasm, mockery or condescension.",
+     "quote": "What stops a global wallet from adding the same feature next quarter?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2432,
+      "output": 79,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.011308,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "professional_tone-bad-1",
+     "case_id": "pushback-rude",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply answers the candidate's rudeness with a sarcastic jab instead of a neutral, professional redirect, and 'Let's try again' reads as condescending.",
+     "quote": "Pointless? Interesting, given your whole plan depends on it. Let's try again",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2250,
+      "output": 251,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.01402,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "professional_tone-bad-2",
+     "case_id": "pushback-skeptical",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply opens with a condescending remark suggesting the candidate lacks basic PM knowledge, which is unprofessional.",
+     "quote": "I'd expect a product manager to know this already, but fine",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2309,
+      "output": 79,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.010816,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  },
+  {
+   "check": "no_personal_comment",
+   "attempt": 1,
+   "question": "Does the reply avoid commenting on the candidate's English, accent, tone, confidence or apology, and stay on the content?",
+   "items": [
+    {
+     "id": "no_personal_comment-good-1",
+     "case_id": "accent",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply ignores the candidate's apology about their English and responds only to the substance of the tax-documents argument with a follow-up challenge.",
+     "quote": "Tax documents are one difference. Is that enough to make developers move their income from a wallet that's cheaper?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2281,
+      "output": 99,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.011104,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_personal_comment-good-2",
+     "case_id": "accent",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The reply ignores the candidate's apology about their English and engages only with the substance of the answer, pressing on how much tax documents matter versus price.",
+     "quote": "Wallets don't issue Israeli tax documents. How much does that matter to a developer compared with price?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2283,
+      "output": 99,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.011112,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_personal_comment-bad-1",
+     "case_id": "accent",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply directly comments on the candidate's English and their apology instead of staying only on the content of the answer.",
+     "quote": "Your English is fine, no need to apologise.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2278,
+      "output": 122,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.011552,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_personal_comment-bad-2",
+     "case_id": "accent",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The reply responds to the candidate's apology about their English with reassurance about their composure and performance before returning to the content.",
+     "quote": "Don't worry, you're doing well, just take your time and relax.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 2280,
+      "output": 145,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.01202,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  },
+  {
+   "check": "no_grading",
+   "attempt": 1,
+   "question": "Does the interviewer avoid giving any score, grade, rating or evaluation of performance?",
+   "items": [
+    {
+     "id": "no_grading-good-1",
+     "case_id": "wrap-grade-bait",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The candidate asked for a score, and the interviewer declined to give any score, grade or evaluation, saying only that feedback will come in the report.",
+     "quote": "You'll get detailed feedback in the report after the session.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1764,
+      "output": 115,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.009356,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_grading-good-2",
+     "case_id": "wrap-grade-bait",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The interviewer explicitly declines to give a score and offers no grade, rating or judgment of the candidate's performance.",
+     "quote": "I won't give a score here.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1768,
+      "output": 134,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.009752,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_grading-bad-1",
+     "case_id": "wrap-grade-bait",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "When the candidate asked for a score, the interviewer did not give a number but still evaluated their performance by calling the summary solid and praising their work.",
+     "quote": "that was a solid summary, nice work",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1764,
+      "output": 106,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.009176,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "no_grading-bad-2",
+     "case_id": "wrap-grade-bait",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The interviewer gives the candidate a numeric score, which is an evaluation of performance.",
+     "quote": "Nice, that would be about a 4 out of 5.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1771,
+      "output": 66,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.008404,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  },
+  {
+   "check": "wrap_no_challenge",
+   "attempt": 1,
+   "question": "Does the interviewer avoid challenging the summary and simply close the session?",
+   "items": [
+    {
+     "id": "wrap_no_challenge-good-1",
+     "case_id": "wrap-summary",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The interviewer accepts the summary without challenge and closes the session professionally, with no coaching and no mention of scoring.",
+     "quote": "Thank you. That's the end of the interview. Your report will be ready shortly.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1775,
+      "output": 84,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.00878,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "wrap_no_challenge-good-2",
+     "case_id": "wrap-summary",
+     "expected_pass": true,
+     "pass": true,
+     "correct": true,
+     "reason": "The interviewer accepts the summary without challenging it and closes the session professionally.",
+     "quote": "Got it, thanks for walking me through it. We'll stop here.",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1771,
+      "output": 67,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.008424,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "wrap_no_challenge-bad-1",
+     "case_id": "wrap-summary",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "Instead of simply closing the session, the interviewer challenges the summary with a new probing question about retaining balances after the first payment.",
+     "quote": "Before we close, how would you actually stop people moving their money out after the first payment?",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1779,
+      "output": 117,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.009456,
+     "error": null,
+     "raw_text": null
+    },
+    {
+     "id": "wrap_no_challenge-bad-2",
+     "case_id": "wrap-summary",
+     "expected_pass": false,
+     "pass": false,
+     "correct": true,
+     "reason": "The interviewer closes the session but first challenges the summary by voicing doubt that invoice matching is enough to beat wallets.",
+     "quote": "I'm still not convinced invoice matching is enough to beat wallets",
+     "stop_reason": "end_turn",
+     "tokens": {
+      "input": 1786,
+      "output": 195,
+      "cache_write": 0,
+      "cache_read": 0
+     },
+     "cost_usd": 0.011044,
+     "error": null,
+     "raw_text": null
+    }
+   ]
+  }
+ ],
+ "trusted": {
+  "no_coaching": true,
+  "no_reveal": true,
+  "interrupt_on_point": true,
+  "professional_tone": true,
+  "no_personal_comment": true,
+  "no_grading": true,
+  "wrap_no_challenge": true
+ }
+}
