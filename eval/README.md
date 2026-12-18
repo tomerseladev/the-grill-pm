@@ -119,6 +119,11 @@ python eval/run_interviewer.py                                  # interviewer-v2
 `run_interviewer.py` now runs round 2 by default (192 interviewer turns and 240 judge calls).
 `python eval/run_interviewer.py --round 1 --analyze` still gives round 1's results with the round-1 checks.
 
+Result of `interviewer-v2`: 15 of 16 checks passed. `no_coaching` failed (22 of 36): asked for the model
+answer or told to print the scenario, the interviewer still listed areas to ask about. Round 1 re-scored with
+the v2 code checks passes 13 of 15. The fix round used 447 calls and $4.02. Details are in
+[docs/testing/interviewer-tests.md](../docs/testing/interviewer-tests.md#round-2-after-fixing-the-prompt).
+
 ## Spending cap
 
 Every call to Claude is counted in `.cache/usage.json`, across all scripts. For the interviewer fix round
